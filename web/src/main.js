@@ -28,65 +28,18 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal, .assemble").forEach((el) => io.observe(el));
 
-/* ---------- nav + progress + parallax ---------- */
+/* ---------- nav + scroll progress ---------- */
 const nav = document.getElementById("site-nav");
 const progress = document.getElementById("scroll-progress");
-const dash = document.querySelector(".dash");
-const ghost = document.querySelector(".statement .ghost");
-const slideRow = document.getElementById("slide-row");
-let lastY = window.scrollY, scrollVel = 0;
 
 function onScroll() {
   const y = window.scrollY;
-  scrollVel = Math.min(60, Math.abs(y - lastY));
-  lastY = y;
   nav.classList.toggle("scrolled", y > 40);
   const max = document.documentElement.scrollHeight - innerHeight;
   progress.style.width = `${max > 0 ? (y / max) * 100 : 0}%`;
-  if (reduced) return;
-  if (dash && y < innerHeight * 1.2) {
-    const t = Math.min(1, y / (innerHeight * 0.9));
-    dash.style.transform = `rotateX(${8 * (1 - t)}deg) translateY(${30 * t}px)`;
-  }
-  if (ghost) {
-    const r = ghost.parentElement.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0) {
-      ghost.style.transform = `translateX(${(r.top - innerHeight / 2) * -0.12}px)`;
-    }
-  }
-  if (slideRow) {
-    const r = slideRow.parentElement.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0) {
-      const t = 1 - (r.top + r.height) / (innerHeight + r.height);
-      slideRow.style.transform = `translateX(${-t * 420}px)`;
-    }
-  }
 }
 window.addEventListener("scroll", onScroll, { passive: true });
 onScroll();
-
-/* hero mouse tilt */
-const heroProduct = document.getElementById("hero-product");
-if (heroProduct && dash && !reduced && matchMedia("(hover:hover)").matches) {
-  heroProduct.addEventListener("mousemove", (e) => {
-    const r = heroProduct.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    dash.style.transform = `rotateY(${x * 7}deg) rotateX(${-y * 7 + 4}deg)`;
-  });
-  heroProduct.addEventListener("mouseleave", () => { dash.style.transform = ""; });
-}
-
-/* magnetic buttons */
-if (!reduced && matchMedia("(hover:hover)").matches) {
-  document.querySelectorAll(".magnetic").forEach((btn) => {
-    btn.addEventListener("mousemove", (e) => {
-      const r = btn.getBoundingClientRect();
-      btn.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px)`;
-    });
-    btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
-  });
-}
 
 /* hero reveal + gauge + proof bars */
 const heroAmount = document.getElementById("hero-amount");
@@ -124,21 +77,11 @@ function pushFeed() {
 pushFeed(); pushFeed(); pushFeed();
 if (!reduced) setInterval(pushFeed, 2600);
 
-/* marquee (speeds up with scroll velocity) */
+/* marquee: slow constant drift (CSS), never reacts to scroll */
 const track = document.getElementById("marquee-track");
 const words = ["Pay by handle", "Salaries sealed", "Income proof", "Auditor reveal", "Escrow for unclaimed handles", "Zama FHE"];
-track.innerHTML = Array(4).fill(words.map((w) => `<span><b>✦</b> ${w}</span>`).join("")).join("");
-let marqueeX = 0;
-(function marqueeTick() {
-  if (!reduced) {
-    marqueeX -= 0.7 + scrollVel * 0.12;
-    scrollVel *= 0.92;
-    const half = track.scrollWidth / 2;
-    if (half > 0 && -marqueeX >= half) marqueeX += half;
-    track.style.transform = `translateX(${marqueeX}px)`;
-  }
-  requestAnimationFrame(marqueeTick);
-})();
+const strip = words.map((w) => `<span><b>✦</b> ${w}</span>`).join("");
+track.innerHTML = strip + strip;
 
 /* pinned 01/02/03 story */
 const story = document.getElementById("story");
@@ -163,7 +106,7 @@ function storyTick() {
   dangerRow.classList.toggle("sealed", active === 2);
   storyAmount.textContent = active === 2 ? "0x8f3a…c41d" : "250.00 USDC";
   storyCaption.textContent = captions[active];
-  if (!reduced) chip.style.transform = `translate(${t * 160}px, ${Math.sin(t * Math.PI) * -46}px)`;
+  if (!reduced) chip.style.transform = `translateX(${t * 160}px)`;
   document.getElementById("travel-amount").textContent = t > 0.55 ? "sealed" : "$250";
 }
 window.addEventListener("scroll", storyTick, { passive: true });
@@ -189,14 +132,13 @@ document.querySelectorAll("[data-count]").forEach((el) => countIo.observe(el));
 /* tabs (auto-rotate until clicked) */
 const tabs = [...document.querySelectorAll(".tab")];
 const panels = [...document.querySelectorAll(".tab-panel")];
-let tabIdx = 0, tabTimer = null;
+let tabIdx = 0;
 function showTab(i) {
   tabIdx = i;
   tabs.forEach((t, j) => t.classList.toggle("active", i === j));
   panels.forEach((p, j) => p.classList.toggle("active", i === j));
 }
-tabs.forEach((t, i) => t.addEventListener("click", () => { showTab(i); clearInterval(tabTimer); }));
-if (!reduced) tabTimer = setInterval(() => showTab((tabIdx + 1) % tabs.length), 4200);
+tabs.forEach((t, i) => t.addEventListener("click", () => showTab(i)));
 
 /* income proof thresholds */
 const proofHeadline = document.getElementById("proof-headline");

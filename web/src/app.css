@@ -80,3 +80,142 @@
 .faucet-bar input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line-soft);border-radius:14px;color:var(--text);padding:.85rem 1rem;font-size:1rem;font-family:var(--font)}
 .faucet-bar input:focus{outline:2px solid var(--lime);outline-offset:1px}
 @media(max-width:760px){.faucet-bar{grid-template-columns:1fr}}
+
+/* ---------- Mobile (desktop untouched) ---------- */
+@media (max-width:640px){
+  .btn{white-space:nowrap;min-height:44px}
+  /* Nav */
+  .nav{gap:.6rem;padding:.7rem 1rem}
+  .nav.scrolled{padding-top:.55rem;padding-bottom:.55rem}
+  .brand{font-size:1.2rem;gap:.45rem;flex:none}
+  .logo-mark{width:30px;height:27px}
+  .nav-cta{gap:.4rem;flex:none}
+  .nav-cta .btn{padding:.55rem 1rem;font-size:.95rem}
+  #view-landing .nav-cta .btn-ghost{display:none}
+  .app-nav .chip{display:none}
+  .app-nav .btn-ghost{padding:.55rem .65rem}
+  #btn-connect{padding:.55rem .9rem}
+  .wallet-menu{width:min(280px,calc(100vw - 24px));min-width:0}
+
+  /* Hero */
+  .hero{grid-template-columns:minmax(0,1fr);gap:2.2rem;padding:2rem 1rem 3.2rem}
+  .hero>*{min-width:0}
+  .hero-glow{inset:0 0 auto auto;width:100%}
+  h1{font-size:2.65rem}
+  h2{font-size:1.95rem}
+  .pill{font-size:.8rem;padding:.35rem .75rem;max-width:100%}
+  .sub{font-size:1.05rem}
+  .hero-actions{flex-direction:column;align-items:stretch;gap:.7rem;margin:1.3rem 0}
+  .hero-actions .btn{width:100%;min-height:52px}
+  .hero-points{gap:.55rem 1.1rem;font-size:.9rem}
+
+  /* Dashboard */
+  .dash{padding:1rem;border-radius:22px}
+  .dash-grid{gap:.8rem}
+  .dash-grid>*{min-width:0}
+  .dash-card{padding:.95rem;min-width:0}
+  .pay-row,.salary-list li{gap:.55rem}
+  .pay-row div,.salary-list div{min-width:0}
+  .pay-row strong,.salary-list strong{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .avatar{width:32px;height:32px;font-size:.9rem}
+  .chip{font-size:.68rem;padding:.12rem .45rem}
+  .amount-box{font-size:1.1rem;padding:.7rem .8rem;gap:.6rem}
+  .feed{font-size:.85rem}
+  .feed li{gap:.6rem}
+  .feed li>*{min-width:0}
+  .proof-float{position:static;margin-top:1rem;width:fit-content;max-width:100%}
+  .proof-bar{min-width:150px}
+  .marquee{padding:.75rem 0}
+  .marquee-track{gap:2rem;font-size:.92rem}
+
+  /* Pinned story: one step at a time, panel always in view */
+  .story{height:240vh;padding:0 1rem}
+  .story-sticky{top:57px;min-height:calc(100svh - 57px);align-content:start;gap:1.4rem;padding:1.6rem 0 2.6rem}
+  .story-step{display:none;margin-bottom:1rem}
+  .story-step.active{display:block}
+  .story-step h2{font-size:1.75rem}
+  .story-step p{margin-bottom:.6rem}
+  .explorer{padding:1.1rem;border-radius:20px}
+  .explorer-row{gap:1rem;font-size:.92rem;padding:.65rem 0}
+  .travel-chip{left:.4rem;bottom:-1.1rem;font-size:.85rem;padding:.5rem .85rem;white-space:nowrap}
+
+  /* Sections */
+  .statement{padding:4.5rem 1rem}
+  .statement h2{font-size:2.45rem}
+  .stats{gap:1.2rem;margin-top:2.2rem}
+  .stat{flex:1 1 28%}
+  .stat strong{font-size:2.1rem}
+  .stat span{font-size:.85rem}
+  .section{padding:3.6rem 1rem}
+  .cards-3,.bento{gap:1rem;margin-top:1.8rem}
+  .card{padding:1.3rem}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.4rem;margin:1.6rem -1rem 1rem;padding-left:1rem;padding-right:1rem;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;min-height:44px;flex:none}
+  .tab-panel{padding:1.3rem}
+  .slide-row{grid-template-columns:1fr;gap:1rem}
+  .use-card{padding:1.3rem}
+  .proof-section{border-radius:26px;margin-block:1rem;gap:1.8rem}
+  .thresholds{flex-wrap:wrap}
+  .threshold{min-height:44px}
+  .proof-card{padding:1.5rem}
+  .proof-card strong{font-size:1.65rem}
+  .proof-card .btn{width:100%;min-height:50px}
+  .billing-toggle{max-width:100%}
+  .billing{min-height:44px}
+  .price{font-size:2.2rem}
+  .price-card .btn{width:100%;min-height:50px}
+  details{padding:1rem 1.1rem}
+  summary{min-height:28px}
+  .final-cta{padding:4.5rem 1rem}
+  .final-cta h2{font-size:2.45rem}
+  .final-cta .btn{width:100%;max-width:340px;min-height:54px}
+  .footer{flex-direction:column;align-items:flex-start;gap:1rem;padding:2rem 1rem}
+  .footer nav{margin-left:0;flex-wrap:wrap;gap:.8rem 1.2rem}
+  .footer nav a{padding:.4rem 0}
+
+  /* Pay page */
+  .app-main{padding:1.7rem 1rem 4rem}
+  .app-head h1{font-size:2.15rem}
+  .wallet-bar{grid-template-columns:1fr 1fr;gap:.95rem;padding:1.15rem}
+  .wallet-bar strong{font-size:.92rem}
+  #wallet-address{font-size:.8rem}
+  #btn-reveal-balance{grid-column:1/-1;width:100%;min-height:48px}
+  .demo-banner{padding:1rem 1.1rem}
+  .faucet-bar{padding:1.1rem;gap:.85rem}
+  .faucet-bar .btn{width:100%;min-height:52px}
+  .steps{gap:.5rem}
+  .steps li{font-size:.88rem;padding:.4rem .85rem .4rem .45rem}
+  .app-grid{gap:1rem}
+  .app-card h2{font-size:1.45rem}
+  .app-card input,.faucet-bar input{font-size:16px;min-height:52px;min-width:0}
+  .handle-input input{min-height:50px}
+  .app-card .btn{min-height:50px}
+  .quick-amounts{gap:.45rem}
+  .quick-amounts button{flex:1;min-height:44px;padding:.35rem .4rem}
+  .payroll-row{grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) auto;gap:.5rem}
+  .payroll-row label{font-size:.85rem;min-width:0}
+  .payroll-row input{padding:.8rem .6rem}
+  .payroll-row .handle-input{padding-left:.6rem}
+  .row-remove{width:40px;height:52px}
+  .result,.activity{word-break:break-word}
+  #activity-log li{gap:.45rem}
+  #toast{bottom:1rem;width:calc(100vw - 2rem)}
+}
+@media (max-width:380px){
+  h1{font-size:2.4rem}
+  .brand{font-size:1.12rem}
+  .nav-cta .btn{padding:.52rem .85rem;font-size:.9rem}
+  .app-nav .btn-ghost{padding:.52rem .5rem}
+  .pill{font-size:.76rem}
+  .salary-list .chip{display:none}
+  .steps li{font-size:.84rem}
+}
+@media (max-width:640px){.nav-cta{margin-left:auto}}
+@media (max-width:640px){
+  header.nav .nav-cta{margin-left:auto}
+  .section,.app-card,.story{scroll-margin-top:72px}
+  .payroll-row{grid-template-columns:minmax(0,1.4fr) minmax(0,.75fr) auto}
+  .payroll-row .handle-input{padding-left:.55rem;gap:.1rem}
+  .payroll-row .handle-input input{padding-left:.3rem;padding-right:.3rem}
+}

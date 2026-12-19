@@ -116,7 +116,12 @@ function storyTick() {
   dangerRow.classList.toggle("sealed", active === 2);
   storyAmount.textContent = active === 2 ? "0x8f3a…c41d" : "250.00 USDC";
   storyCaption.textContent = captions[active];
-  if (!reduced) chip.style.transform = `translateX(${t * 160}px)`;
+  if (!reduced) {
+    const travel = innerWidth <= 640
+      ? Math.max(0, chip.parentElement.clientWidth - chip.offsetWidth - 12)
+      : 160;
+    chip.style.transform = `translateX(${t * travel}px)`;
+  }
   document.getElementById("travel-amount").textContent = t > 0.55 ? "sealed" : "$250";
 }
 window.addEventListener("scroll", storyTick, { passive: true });

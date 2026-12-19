@@ -64,3 +64,11 @@
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
   .reveal{opacity:1;transform:none}
 }
+
+.wallet-menu-wrap{position:relative}
+.wallet-menu{position:absolute;right:0;top:calc(100% + 10px);min-width:260px;background:#0d1510;border:1px solid rgba(182,243,74,.25);border-radius:16px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.55);z-index:60;display:grid;gap:4px}
+.wallet-menu[hidden]{display:none}
+.wallet-menu-addr{font-size:.78rem;opacity:.75;word-break:break-all;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
+.wallet-menu button,.wallet-menu a{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px;border-radius:10px;cursor:pointer;text-decoration:none}
+.wallet-menu button:hover,.wallet-menu a:hover{background:rgba(182,243,74,.12)}
+.wallet-menu .danger{color:#ff9a9a}

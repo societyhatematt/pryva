@@ -151,6 +151,33 @@ async function connect() {
   refreshButtons();
 }
 
+function toggleWalletMenu(force) {
+  const menu = $("wallet-menu");
+  const show = force !== undefined ? force : menu.hidden;
+  menu.hidden = !show;
+  $("btn-connect").setAttribute("aria-expanded", String(show));
+  if (show && account) {
+    $("wallet-menu-addr").textContent = account;
+    $("menu-explorer").href = `${CONFIG.explorerUrl}/address/${account}`;
+  }
+}
+
+function disconnect() {
+  account = null;
+  signer = null;
+  provider = null;
+  clearPermitCache();
+  toggleWalletMenu(false);
+  $("wallet-address").textContent = "Not connected";
+  $("wallet-tbnb").textContent = "-";
+  $("wallet-handle").textContent = "-";
+  $("wallet-balance").textContent = "••••";
+  setStep("connect", false);
+  refreshButtons();
+  toast("Disconnected");
+  logActivity("Wallet disconnected from Pryva.");
+}
+
 async function refreshWallet() {
   if (!account) return;
   try {
@@ -391,7 +418,20 @@ export function initApp() {
   updatePayrollCount();
   $("btn-add-row").addEventListener("click", () => { rows.append(payrollRow()); updatePayrollCount(); });
 
-  $("btn-connect").addEventListener("click", (e) => run(e.currentTarget, "Connecting", connect));
+  $("btn-connect").addEventListener("click", (e) => {
+    if (account) { toggleWalletMenu(); return; }
+    run(e.currentTarget, "Connecting", connect);
+  });
+  $("menu-copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(account);
+    toast("Address copied");
+    toggleWalletMenu(false);
+  });
+  $("menu-disconnect").addEventListener("click", disconnect);
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".wallet-menu-wrap")) toggleWalletMenu(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleWalletMenu(false); });
   $("btn-register").addEventListener("click", (e) => run(e.currentTarget, "Claiming handle", registerHandle));
   $("btn-claim").addEventListener("click", (e) => run(e.currentTarget, "Claiming escrow", claimPending));
   $("btn-fund").addEventListener("click", (e) => run(e.currentTarget, "Minting + wrapping", fund));

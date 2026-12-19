@@ -16,33 +16,70 @@ const pryvaChain = {
 };
 
 function Bridge({ bridge }) {
-  const { ready, authenticated, login, logout, createWallet } = usePrivy();
-  const { wallets } = useWallets();
+  const { ready, authenticated, user, login, logout, createWallet } = usePrivy();
+  const { wallets, ready: walletsReady } = useWallets();
   const connectingRef = useRef(null);
-  const creatingRef = useRef(false);
+  const connectAttemptRef = useRef({ address: null, at: 0 });
+  // One create attempt per authenticated session, ever. Reset only on logout.
+  const createAttemptedForRef = useRef(null);
 
   useEffect(() => {
     bridge.register({ login, logout });
   }, [bridge, login, logout]);
 
   useEffect(() => {
-    if (!ready || !authenticated) return;
+    if (!ready) return;
+    if (!authenticated) {
+      createAttemptedForRef.current = null;
+      connectAttemptRef.current = { address: null, at: 0 };
+      return;
+    }
+    // Returning users: the embedded wallet is on the Privy user record
+    // immediately, but useWallets() can lag a beat behind on session
+    // restore. Never call createWallet while a linked embedded wallet
+    // exists, that is what produced the repeated
+    // "User already has an embedded wallet" toast. Just wait for
+    // useWallets() to surface it, then auto-connect it below.
+    const linkedEmbedded = (user?.linkedAccounts || []).find(
+      (a) =>
+        a?.type === "wallet" &&
+        (a.walletClientType === "privy" || a.connectorType === "embedded"),
+    );
     const wallet =
-      wallets.find((w) => w.walletClientType === "privy") || wallets[0];
+      wallets.find((w) => w.walletClientType === "privy") ||
+      (linkedEmbedded
+        ? wallets.find(
+            (w) => w.address?.toLowerCase() === linkedEmbedded.address?.toLowerCase(),
+          )
+        : wallets[0]);
 
     if (!wallet) {
-      // createOnLogin normally handles this; belt and braces for users
-      // who linked an external wallet first.
-      if (!creatingRef.current) {
-        creatingRef.current = true;
-        createWallet()
-          .catch((e) => bridge.log(`Wallet creation failed: ${e?.message || e}`, true))
-          .finally(() => { creatingRef.current = false; });
-      }
-      return;
+      if (linkedEmbedded || !walletsReady) return; // existing wallet still loading
+      // Genuinely no wallet yet. createOnLogin normally handles this;
+      // belt and braces for users who linked an external wallet first.
+      // Wait briefly in case wallets are still hydrating, and attempt
+      // creation at most once per user session.
+      const sessionKey = user?.id || "session";
+      if (createAttemptedForRef.current === sessionKey) return;
+      const timer = setTimeout(() => {
+        if (createAttemptedForRef.current === sessionKey) return;
+        createAttemptedForRef.current = sessionKey;
+        createWallet().catch((e) => {
+          const msg = String(e?.message || e);
+          // Already has one is the success path, not an error: the
+          // wallet will appear via useWallets() and auto-connect.
+          if (/already has an embedded wallet/i.test(msg)) return;
+          bridge.log(`Wallet creation failed: ${msg}`, true);
+        });
+      }, 2500);
+      return () => clearTimeout(timer);
     }
     if (bridge.isConnectedTo(wallet.address)) return;
     if (connectingRef.current === wallet.address) return;
+    // Do not retry a failed connect in a loop as wallets re-render.
+    const last = connectAttemptRef.current;
+    if (last.address === wallet.address && Date.now() - last.at < 15000) return;
+    connectAttemptRef.current = { address: wallet.address, at: Date.now() };
     connectingRef.current = wallet.address;
 
     (async () => {
@@ -60,7 +97,7 @@ function Bridge({ bridge }) {
         connectingRef.current = null;
       }
     })();
-  }, [ready, authenticated, wallets, bridge, createWallet]);
+  }, [ready, authenticated, user, wallets, walletsReady, bridge, createWallet]);
 
   return null;
 }

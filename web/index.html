@@ -299,15 +299,52 @@
       </div>
 
       <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
-        <button class="app-tab active" id="tab-btn-pay" role="tab" aria-selected="true" aria-controls="panel-pay" data-app-tab="pay">Pay</button>
+        <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup">Setup</button>
+        <button class="app-tab" id="tab-btn-pay" role="tab" aria-selected="false" aria-controls="panel-pay" data-app-tab="pay" tabindex="-1">Pay</button>
         <button class="app-tab" id="tab-btn-payroll" role="tab" aria-selected="false" aria-controls="panel-payroll" data-app-tab="payroll" tabindex="-1">Payroll</button>
         <button class="app-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="panel-history" data-app-tab="history" tabindex="-1">History</button>
         <button class="app-tab" id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="panel-proof" data-app-tab="proof" tabindex="-1">Proof</button>
-        <button class="app-tab" id="tab-btn-setup" role="tab" aria-selected="false" aria-controls="panel-setup" data-app-tab="setup" tabindex="-1">Setup</button>
       </nav>
       <div class="tx-status" id="tx-status" role="status" aria-live="polite" hidden></div>
 
-      <div class="app-panel" id="panel-pay" role="tabpanel" aria-labelledby="tab-btn-pay" data-app-panel="pay">
+      <div class="app-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-btn-setup" data-app-panel="setup">
+        <p class="setup-intro"><strong>Setup first.</strong> Connect, claim your handle, get test cUSDC and approve Pryva. Then pay anyone by handle.</p>
+        <ol class="steps" id="steps">
+          <li data-step="connect"><span>1</span>Connect wallet</li>
+          <li data-step="handle"><span>2</span>Claim your handle</li>
+          <li data-step="fund"><span>3</span>Get test cUSDC</li>
+          <li data-step="operator"><span>4</span>Approve Pryva</li>
+          <li data-step="pay"><span>5</span>Pay privately</li>
+        </ol>
+
+        <section class="card app-card" id="card-handle">
+          <h2>Your handle</h2>
+          <p>People pay you by this name. First come, first served on testnet.</p>
+          <label>Handle
+            <div class="handle-input"><span>@</span><input id="input-handle" type="text" placeholder="yourhandle" autocomplete="off" /></div>
+          </label>
+          <p class="field-note" id="handle-status"></p>
+          <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
+          <label>Escrow payment ID to refund
+            <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
+          </label>
+          <button class="btn btn-ghost btn-block" id="btn-refund" disabled>Refund unclaimed escrow after 30 days</button>
+          <p class="fine">Senders can reclaim a payment if the handle is still unclaimed after 30 days. The amount stays encrypted.</p>
+        </section>
+
+        <section class="card app-card" id="card-fund">
+          <h2>Test money</h2>
+          <p>Mint test USDC and wrap it into confidential cUSDC. Your balance becomes ciphertext.</p>
+          <label>Amount (test USDC)
+            <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
+          </label>
+          <button class="btn btn-lime btn-block" id="btn-fund" disabled>Mint + wrap</button>
+          <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
+          <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
+        </section>
+      </div>
+
+      <div class="app-panel" id="panel-pay" role="tabpanel" aria-labelledby="tab-btn-pay" data-app-panel="pay" hidden>
         <section class="card app-card" id="card-pay">
           <h2>Pay by handle</h2>
           <div class="form-row">
@@ -425,41 +462,6 @@
         </section>
       </div>
 
-      <div class="app-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-btn-setup" data-app-panel="setup" hidden>
-        <ol class="steps" id="steps">
-          <li data-step="connect"><span>1</span>Connect wallet</li>
-          <li data-step="handle"><span>2</span>Claim your handle</li>
-          <li data-step="fund"><span>3</span>Get test cUSDC</li>
-          <li data-step="operator"><span>4</span>Approve Pryva</li>
-          <li data-step="pay"><span>5</span>Pay privately</li>
-        </ol>
-
-        <section class="card app-card" id="card-handle">
-          <h2>Your handle</h2>
-          <p>People pay you by this name. First come, first served on testnet.</p>
-          <label>Handle
-            <div class="handle-input"><span>@</span><input id="input-handle" type="text" placeholder="yourhandle" autocomplete="off" /></div>
-          </label>
-          <p class="field-note" id="handle-status"></p>
-          <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
-          <label>Escrow payment ID to refund
-            <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
-          </label>
-          <button class="btn btn-ghost btn-block" id="btn-refund" disabled>Refund unclaimed escrow after 30 days</button>
-          <p class="fine">Senders can reclaim a payment if the handle is still unclaimed after 30 days. The amount stays encrypted.</p>
-        </section>
-
-        <section class="card app-card" id="card-fund">
-          <h2>Test money</h2>
-          <p>Mint test USDC and wrap it into confidential cUSDC. Your balance becomes ciphertext.</p>
-          <label>Amount (test USDC)
-            <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
-          </label>
-          <button class="btn btn-lime btn-block" id="btn-fund" disabled>Mint + wrap</button>
-          <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
-          <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
-        </section>
-      </div>
     </main>
   </div>
 

@@ -7,6 +7,9 @@ export const CONFIG = {
   chainName: "BNB Smart Chain Testnet",
   nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
   rpcUrl: "https://bsc-testnet-dataseed.bnbchain.org",
+  // The dataseed RPC rejects eth_getLogs, publicnode serves them.
+  // Used only for onchain history backfill.
+  logsRpcUrl: "https://bsc-testnet-rpc.publicnode.com",
   explorerUrl: "https://testnet.bscscan.com",
   // Chain 97 has no KMSGeneration contract, so the Zama SDK verifies the
   // FHE key/CRS against Sepolia. Read-only; no funds or signing there.

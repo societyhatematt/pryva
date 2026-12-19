@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 const readProvider = new ethers.JsonRpcProvider(CONFIG.rpcUrl);
 const pryvaRead = new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, readProvider);
 const cusdcRead = new ethers.Contract(CONFIG.cUsdc, C_USDC_ABI, readProvider);
+const usdcRead = new ethers.Contract(CONFIG.usdc, USDC_ABI, readProvider);
 
 let provider = null; // BrowserProvider
 let signer = null;
@@ -55,6 +56,8 @@ function logActivity(html, isError = false) {
 
 let historyEntries = [];
 let historyAccount = null;
+let historyLoading = false;
+const backfillDone = new Set();
 
 const HISTORY_ICONS = {
   pay: "↑", receive: "↓", payroll: "☰", mint: "+", wrap: "◈",
@@ -126,12 +129,12 @@ function renderHistory() {
   if (!historyEntries.length) {
     box.innerHTML = `<div class="history-empty">
       <div class="history-empty-icon">☰</div>
-      <strong>No transactions yet</strong>
-      <p class="fine">Payments, payroll and claims will show here. Amounts stay sealed.</p>
+      <strong>${historyLoading ? "Loading onchain history…" : "No transactions yet"}</strong>
+      <p class="fine">${historyLoading ? "Checking PryvaPay events for this wallet." : "Payments, payroll and claims will show here. Amounts stay sealed."}</p>
     </div>`;
     return;
   }
-  let html = "";
+  let html = historyLoading ? `<p class="history-loading">Loading onchain history…</p>` : "";
   let lastDay = null;
   for (const e of historyEntries) {
     const day = dayLabel(e.ts);
@@ -207,6 +210,144 @@ function initHistory() {
   $("tx-sheet-copy").addEventListener("click", async () => {
     if (sheetEntry?.hash) { await navigator.clipboard.writeText(sheetEntry.hash); toast("Hash copied"); }
   });
+}
+
+function mergeHistoryEntries(incoming) {
+  for (const entry of incoming) {
+    const key = entry.hash || entry.id;
+    const i = historyEntries.findIndex((e) => (e.hash || e.id) === key);
+    if (i >= 0) {
+      // Local rows know amounts and titles, onchain rows fill the gaps.
+      historyEntries[i] = { ...entry, ...historyEntries[i], status: "confirmed" };
+    } else {
+      historyEntries.push(entry);
+    }
+  }
+  historyEntries.sort((a, b) => b.ts - a.ts);
+  historyEntries = historyEntries.slice(0, 100);
+  saveHistory();
+  renderHistory();
+}
+
+/* Onchain backfill: local history only knows transactions sent from
+   this browser, so a returning wallet looked empty. Read PryvaPay
+   events for the account and merge them in, amounts sealed. */
+async function backfillHistory(addr) {
+  if (!addr) return;
+  const me = addr.toLowerCase();
+  if (backfillDone.has(me)) return;
+  backfillDone.add(me);
+  historyLoading = true;
+  renderHistory();
+  try {
+    const logsProvider = new ethers.JsonRpcProvider(CONFIG.logsRpcUrl || CONFIG.rpcUrl);
+    const iface = new ethers.Interface(PRYVA_ABI);
+    const latest = await logsProvider.getBlockNumber();
+    const cached = Number(localStorage.getItem(`pryva-history-block:${me}`) || 0);
+    const fromBlock = cached > 0 ? Math.max(0, cached - 50) : Math.max(0, latest - 300000);
+    const ranges = [];
+    for (let from = fromBlock; from <= latest; from += 10000) {
+      ranges.push([from, Math.min(from + 9999, latest)]);
+    }
+    const handleByHash = new Map();
+    const relevant = [];
+    // Small batches so the public RPC does not rate limit us.
+    for (let i = 0; i < ranges.length; i += 3) {
+      const batch = ranges.slice(i, i + 3);
+      const results = await Promise.all(batch.map(([from, to]) =>
+        logsProvider.getLogs({ address: CONFIG.pryvaPay, fromBlock: from, toBlock: to })
+          .catch(() => [])));
+      for (const logs of results) {
+        for (const log of logs) {
+          let ev;
+          try { ev = iface.parseLog(log); } catch { continue; }
+          if (!ev) continue;
+          if (ev.name === "HandleRegistered") {
+            handleByHash.set(ev.args.handleHash, ev.args.handle);
+          }
+          relevant.push({ ev, log });
+        }
+      }
+    }
+    const mine = (a) => a && a.toLowerCase() === me;
+    const picked = relevant.filter(({ ev }) => {
+      const a = ev.args;
+      switch (ev.name) {
+        case "HandleRegistered": return mine(a.owner);
+        case "PaymentSealed": return mine(a.sender) || mine(a.receiver);
+        case "PayrollRunSealed": return mine(a.employer);
+        case "PendingClaimed": return mine(a.receiver);
+        case "DisclosureGranted": return mine(a.auditor);
+        case "IncomeProofGranted": return mine(a.earner) || mine(a.auditor);
+        case "RunAuditGranted": return mine(a.auditor);
+        case "ThresholdProofCreated": return mine(a.earner) || mine(a.auditor);
+        case "EscrowRefunded": return mine(a.sender);
+        default: return false;
+      }
+    });
+    // Block timestamps, fetched once per unique block.
+    const blocks = [...new Set(picked.map(({ log }) => log.blockNumber))];
+    const tsByBlock = new Map();
+    for (let i = 0; i < blocks.length; i += 5) {
+      await Promise.all(blocks.slice(i, i + 5).map(async (bn) => {
+        const block = await logsProvider.getBlock(bn).catch(() => null);
+        if (block) tsByBlock.set(bn, block.timestamp * 1000);
+      }));
+    }
+    const entries = [];
+    for (const { ev, log } of picked) {
+      const a = ev.args;
+      const base = {
+        id: log.transactionHash, hash: log.transactionHash,
+        ts: tsByBlock.get(log.blockNumber) || Date.now(),
+        status: "confirmed", source: "onchain",
+      };
+      const handle = a.handleHash ? handleByHash.get(a.handleHash) : null;
+      if (ev.name === "HandleRegistered") {
+        entries.push({ ...base, kind: "handle", title: `Claimed @${a.handle}`, to: `@${a.handle}` });
+      } else if (ev.name === "PaymentSealed") {
+        if (mine(a.sender) && a.runId !== 0n) continue; // payroll row covers it
+        if (mine(a.sender)) {
+          entries.push({ ...base, kind: "pay", paymentId: Number(a.paymentId),
+            title: handle ? `Paid @${handle}` : "Paid sealed",
+            to: handle ? `@${handle}` : (a.receiver !== ethers.ZeroAddress ? a.receiver : "escrow") });
+        } else {
+          entries.push({ ...base, kind: "receive", paymentId: Number(a.paymentId),
+            title: a.runId !== 0n ? "Received salary" : "Received payment", from: a.sender });
+        }
+      } else if (ev.name === "PayrollRunSealed") {
+        entries.push({ ...base, kind: "payroll",
+          title: `Payroll · ${a.headcount} ${a.headcount === 1n ? "person" : "people"}`,
+          to: `${a.headcount} people`, subtitle: `Run ${a.runId}` });
+      } else if (ev.name === "PendingClaimed") {
+        entries.push({ ...base, kind: "claim", title: "Claimed escrowed payments" });
+      } else if (ev.name === "DisclosureGranted") {
+        entries.push({ ...base, kind: "proof", title: "Payslip shared with you", paymentId: Number(a.paymentId) });
+      } else if (ev.name === "IncomeProofGranted") {
+        entries.push(mine(a.earner)
+          ? { ...base, kind: "proof", title: "Shared income proof", to: a.auditor }
+          : { ...base, kind: "proof", title: "Income proof shared with you", from: a.earner });
+      } else if (ev.name === "RunAuditGranted") {
+        entries.push({ ...base, kind: "proof", title: "Payroll total shared with you", subtitle: `Run ${a.runId}` });
+      } else if (ev.name === "ThresholdProofCreated") {
+        entries.push(mine(a.earner)
+          ? { ...base, kind: "proof", title: "Created threshold proof", to: a.auditor, amountText: `≥ ${fmt(a.threshold)} cUSDC` }
+          : { ...base, kind: "proof", title: "Threshold proof shared with you", from: a.earner, amountText: `≥ ${fmt(a.threshold)} cUSDC` });
+      } else if (ev.name === "EscrowRefunded") {
+        entries.push({ ...base, kind: "refund", title: `Refunded escrow ${a.paymentId}`, paymentId: Number(a.paymentId) });
+      }
+    }
+    if (historyAccount && historyAccount.toLowerCase() === me) {
+      mergeHistoryEntries(entries);
+    }
+    try { localStorage.setItem(`pryva-history-block:${me}`, String(latest)); } catch { /* ignore */ }
+  } catch (e) {
+    console.warn("history backfill", e); // local history still shows
+    backfillDone.delete(me);
+  } finally {
+    historyLoading = false;
+    renderHistory();
+  }
 }
 
 function friendlyError(e) {
@@ -353,8 +494,14 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   loadHistory(account);
   logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
   toast(source === "privy" ? "Signed in, wallet ready" : "Wallet connected");
-  await refreshWallet();
+  const setupState = await refreshWallet();
   refreshButtons();
+  // Smart landing: Setup until handle, funds and approval are done,
+  // then Pay. An explicit ?tab= link or a tab the user picked wins.
+  if (!tabFromHash() && !userPickedTab) {
+    selectTab(setupState?.complete ? "pay" : "setup", { updateHash: false });
+  }
+  backfillHistory(account);
   if (autoFaucet) await maybeAutoClaimFaucet();
 }
 
@@ -418,24 +565,38 @@ async function disconnect() {
 async function refreshWallet() {
   if (!account) return;
   try {
-    const [tbnb, handleHash, isOp] = await Promise.all([
+    const [tbnb, handleHash, isOp, confBalance, usdcBalance] = await Promise.all([
       readProvider.getBalance(account),
       pryvaRead.ownerHandle(account),
       cusdcRead.isOperator(account, CONFIG.pryvaPay),
+      cusdcRead.confidentialBalanceOf(account).catch(() => ethers.ZeroHash),
+      usdcRead.balanceOf(account).catch(() => 0n),
     ]);
     $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
     const hasHandle = handleHash !== ethers.ZeroHash;
     $("wallet-handle").textContent = hasHandle ? (localStorage.getItem(`pryva-handle:${account}`) || "claimed ✓") : "none yet";
+    const hasFunds = confBalance !== ethers.ZeroHash || usdcBalance > 0n;
     setStep("handle", hasHandle);
+    setStep("fund", hasFunds);
     setStep("operator", isOp);
+    lastSetupComplete = hasHandle && hasFunds && isOp;
     $("operator-status").textContent = isOp
       ? "Pryva is approved to pull your cUSDC when you pay."
       : "Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.";
     if (Number(ethers.formatEther(tbnb)) < 0.001) {
       logActivity("Low tBNB, claim free test gas in the faucet bar above.", true);
     }
+    return { complete: lastSetupComplete, hasHandle, hasFunds, isOp };
   } catch (e) {
     console.warn("refreshWallet", e);
+    return { complete: false };
+  }
+}
+
+function maybeAdvanceFromSetup() {
+  if (lastSetupComplete && currentTab === "setup") {
+    selectTab("pay");
+    toast("Setup complete, you can pay privately now");
   }
 }
 
@@ -482,6 +643,7 @@ async function registerHandle() {
   localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
   toast(`@${h} is yours`);
   await refreshWallet();
+  maybeAdvanceFromSetup();
 }
 
 async function claimPending() {
@@ -500,6 +662,8 @@ async function fund() {
   await sendTx("Wrap into confidential cUSDC", cusdc.wrap(account, amount), { kind: "wrap", title: "Wrapped to cUSDC", amountText: `${fmt(amount)} cUSDC` });
   setStep("fund", true);
   toast("Confidential balance funded");
+  await refreshWallet();
+  maybeAdvanceFromSetup();
   $("wallet-balance").textContent = "••••";
 }
 
@@ -509,6 +673,7 @@ async function approveOperator() {
   await sendTx("Approve Pryva (7 days)", cusdc.setOperator(CONFIG.pryvaPay, until), { kind: "approve", title: "Approved Pryva" });
   toast("Pryva approved");
   await refreshWallet();
+  maybeAdvanceFromSetup();
 }
 
 async function requireOperator() {
@@ -779,15 +944,21 @@ async function claimFaucet(addressOverride = null, { auto = false } = {}) {
 
 /* ---------------- app tabs ---------------- */
 
-const APP_TABS = ["pay", "payroll", "history", "proof", "setup"];
+const APP_TABS = ["setup", "pay", "payroll", "history", "proof"];
+let currentTab = "setup";
+let userPickedTab = false;
+let lastSetupComplete = false;
 
 function tabFromHash() {
   const m = location.hash.match(/[?&]tab=([a-z]+)/);
   return m && APP_TABS.includes(m[1]) ? m[1] : null;
 }
 
-function selectTab(name, { focus = false, updateHash = true } = {}) {
-  if (!APP_TABS.includes(name)) name = "pay";
+function selectTab(name, { focus = false, updateHash = true, user = false } = {}) {
+  if (!APP_TABS.includes(name)) name = "setup";
+  if (user) userPickedTab = true;
+  currentTab = name;
+  if (name === "history" && account) backfillHistory(account);
   for (const tab of APP_TABS) {
     const btn = $(`tab-btn-${tab}`);
     const panel = $(`panel-${tab}`);
@@ -799,7 +970,7 @@ function selectTab(name, { focus = false, updateHash = true } = {}) {
     if (active && focus) btn.focus();
   }
   if (updateHash) {
-    const next = name === "pay" ? "#/pay" : `#/pay?tab=${name}`;
+    const next = `#/pay?tab=${name}`;
     if (location.hash !== next) history.replaceState(null, "", next);
   }
 }
@@ -807,20 +978,24 @@ function selectTab(name, { focus = false, updateHash = true } = {}) {
 function initTabs() {
   const buttons = APP_TABS.map((t) => $(`tab-btn-${t}`));
   buttons.forEach((btn, i) => {
-    btn.addEventListener("click", () => selectTab(btn.dataset.appTab));
+    btn.addEventListener("click", () => selectTab(btn.dataset.appTab, { user: true }));
     btn.addEventListener("keydown", (e) => {
       let next = null;
       if (e.key === "ArrowRight") next = buttons[(i + 1) % buttons.length];
       else if (e.key === "ArrowLeft") next = buttons[(i - 1 + buttons.length) % buttons.length];
       else if (e.key === "Home") next = buttons[0];
       else if (e.key === "End") next = buttons[buttons.length - 1];
-      if (next) { e.preventDefault(); selectTab(next.dataset.appTab, { focus: true }); }
+      if (next) { e.preventDefault(); selectTab(next.dataset.appTab, { focus: true, user: true }); }
     });
   });
   window.addEventListener("hashchange", () => {
-    if (location.hash.startsWith("#/pay")) selectTab(tabFromHash() || "pay", { updateHash: false });
+    if (!location.hash.startsWith("#/pay")) return;
+    const explicit = tabFromHash();
+    if (explicit) { userPickedTab = true; selectTab(explicit, { updateHash: false }); }
+    else if (account) selectTab(lastSetupComplete ? "pay" : "setup", { updateHash: false });
+    else selectTab("setup", { updateHash: false });
   });
-  selectTab(tabFromHash() || "pay", { updateHash: false });
+  selectTab(tabFromHash() || "setup", { updateHash: false });
 }
 
 /* ---------------- init ---------------- */

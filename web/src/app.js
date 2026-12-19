@@ -6,6 +6,7 @@ import { CONFIG, txUrl } from "./config.js";
 import { PRYVA_ABI, USDC_ABI, C_USDC_ABI } from "./abi.js";
 import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache, prewarmFhe } from "./fhe.js";
 import { normalizeHandle, validHandle } from "./validation.js";
+import { track, trackPageview } from "./analytics.js";
 
 const $ = (id) => document.getElementById(id);
 // Fast reads: fallback across public endpoints, first answer wins.
@@ -549,6 +550,7 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   setStep("connect", true);
   loadHistory(account);
   logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
+  track("wallet_connected", { method: source });
   toast(source === "privy" ? "Signed in, wallet ready" : "Wallet connected");
   const setupState = await refreshWallet();
   refreshButtons();
@@ -656,7 +658,12 @@ async function refreshWallet() {
   }
 }
 
+let setupCompleteTrackedFor = null;
 function maybeAdvanceFromSetup() {
+  if (lastSetupComplete && setupCompleteTrackedFor !== account) {
+    setupCompleteTrackedFor = account;
+    track("setup_complete");
+  }
   if (lastSetupComplete && currentTab === "setup") {
     selectTab("pay");
     toast("Setup complete, you can pay privately now");
@@ -708,6 +715,7 @@ async function registerHandle() {
   await sendTx(`Claim @${h}`, (ov) => pryva.registerHandle(h, ov), { kind: "handle", title: `Claimed @${h}`, to: `@${h}`, gas: GAS.register, optimistic: true });
   handleCache.set(h, { owner: account, at: Date.now() });
   localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
+  track("handle_claimed");
   toast(`@${h} is yours`);
   await refreshWallet();
   maybeAdvanceFromSetup();
@@ -843,6 +851,7 @@ async function pay() {
   $("input-payment-id").value = paymentId;
   $("input-disclosure-payment-id").value = paymentId;
   $("input-refund-id").value = paymentId;
+  track("payment_sent");
   toast(`Paid @${handle} privately`);
 }
 
@@ -904,6 +913,7 @@ async function runPayroll() {
     <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a>
     <span class="fine">Each person can reveal only their own salary. You can reveal the run total.</span>`;
   if (runId) { $("input-run-id").value = runId; $("input-audit-run-id").value = runId; }
+  track("payroll_sent");
   toast("Payroll sent, salaries sealed");
 }
 
@@ -963,6 +973,7 @@ async function revealPayslip() {
   box.hidden = false;
   box.innerHTML = `Payment ${id} amount<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span><br><span class="fine">Tap Hide amount to clear it from the screen.</span>`;
   $("btn-reveal-payslip").textContent = "Hide amount";
+  track("payslip_revealed");
 }
 
 async function revealRun() {
@@ -983,6 +994,7 @@ async function grantProof() {
   const box = $("proof-result");
   box.hidden = false;
   box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings, nothing else, and not future earnings.`;
+  track("proof_created");
   toast("Income proof granted");
 }
 
@@ -1049,6 +1061,7 @@ async function createThresholdProof() {
   box.innerHTML = `<strong>Threshold proof ${proofId} created.</strong><br>
     ${short(auditor)} can reveal only whether you earned at least ${fmt(threshold)} ${CONFIG.tokenSymbol}. Your exact total stays hidden.
     <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
+  track("proof_created");
   toast("Threshold proof created");
 }
 
@@ -1107,6 +1120,7 @@ async function claimFaucet(addressOverride = null, { auto = false } = {}) {
     kind: "receive", title: "Received test gas", amountText: "+0.005 tBNB",
     from: "Pryva faucet", status: "confirmed",
   });
+  track("faucet_claimed");
   logActivity(`Faucet sent 0.005 tBNB to ${short(data.address)}`);
   toast(auto ? "Gas sponsored, 0.005 tBNB sent" : "0.005 tBNB sent");
   refreshFaucetStatus();
@@ -1130,6 +1144,7 @@ function selectTab(name, { focus = false, updateHash = true, user = false } = {}
   if (!APP_TABS.includes(name)) name = "setup";
   if (user) userPickedTab = true;
   currentTab = name;
+  trackPageview(`/pay?tab=${name}`);
   if (name === "history" && account) backfillHistory(account);
   if ((name === "pay" || name === "payroll") && account) {
     // Prefetch what the sign path needs before the tap.
@@ -1193,7 +1208,7 @@ export function initApp() {
   $("btn-connect").addEventListener("click", (e) => {
     if (account) { toggleWalletMenu(); return; }
     if (privyConfigured) {
-      if (privyLogin) privyLogin();
+      if (privyLogin) { track("signup_open"); privyLogin(); }
       else toast("Loading sign up, one second…");
       return;
     }

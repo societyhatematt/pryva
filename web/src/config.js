@@ -34,6 +34,9 @@ export const CONFIG = {
   // Public Privy App ID, baked in at build time. Empty means Privy login
   // is off and the app falls back to direct MetaMask connect.
   privyAppId: import.meta.env?.VITE_PRIVY_APP_ID || "",
+  // Public Umami Website ID, baked in at build time. Empty means
+  // analytics is off and no script loads.
+  umamiWebsiteId: import.meta.env?.VITE_UMAMI_WEBSITE_ID || "",
 };
 
 export const txUrl = (hash) => `${CONFIG.explorerUrl}/tx/${hash}`;

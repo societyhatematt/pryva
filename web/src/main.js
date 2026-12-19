@@ -2,6 +2,13 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import "./app.css";
+import { initAnalytics, track, trackPageview } from "./analytics.js";
+
+initAnalytics();
+// Landing calls to action into the app.
+document.addEventListener("click", (e) => {
+  if (e.target.closest('a[href="#/pay"]')) track("landing_start_click");
+});
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -21,6 +28,8 @@ function jumpToTop() {
 let wasPay = false;
 function route() {
   const isPay = location.hash.startsWith("#/pay");
+  const tab = location.hash.match(/[?&]tab=([a-z]+)/)?.[1];
+  trackPageview(isPay ? `/pay${tab ? `?tab=${tab}` : ""}` : "/");
   landing.hidden = isPay;
   payView.hidden = !isPay;
   if (isPay) {

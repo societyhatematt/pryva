@@ -417,6 +417,30 @@ before with direct MetaMask connect. The App ID is public and safe
 to put in the frontend bundle. Never put a Privy app secret in the
 frontend or this repo.
 
+## Analytics, privacy friendly
+
+Pryva uses Umami for visitor analytics. No cookies, no cross-site
+tracking, and Do Not Track is respected. Events are coarse product
+steps only. We never send amounts, wallet addresses, handles or
+emails to analytics.
+
+Events: `landing_start_click`, `signup_open`, `wallet_connected`
+(method only, privy or metamask), `handle_claimed`,
+`setup_complete`, `payment_sent`, `payroll_sent`,
+`payslip_revealed`, `proof_created`, `faucet_claimed`. Pageviews
+use clean paths like `/` and `/pay?tab=payroll`.
+
+The code is behind the `VITE_UMAMI_WEBSITE_ID` build variable.
+When it is empty, no analytics script loads and the site is
+unchanged. The Website ID is public and safe in the frontend
+bundle.
+
+This is live on the production site through Umami Cloud, EU
+region, on the free Hobby plan (100k events per month). For your
+own deployment, create an Umami account, add your website, set
+`VITE_UMAMI_WEBSITE_ID` to its Website ID, then redeploy. Vite
+bakes the variable in at build time.
+
 ## Project layout
 
 ```
@@ -433,6 +457,7 @@ web/index.html           Landing page
 web/src/main.js          Landing motion and interactions
 web/src/app.js           Pay page: wallet, pay, payroll, claim, reveal
 web/src/privy.jsx        Privy email sign up island, lazy loaded
+web/src/analytics.js     Umami analytics, off unless configured
 web/src/fhe.js           @fhevm/sdk encryption and decryption wrapper
 web/src/config.js        Addresses and RPC in one place
 web/src/abi.js           Contract ABIs

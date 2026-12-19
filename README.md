@@ -314,14 +314,17 @@ The public BSC testnet RPC is slow between transactions. For a demo,
 put a dedicated RPC endpoint in `web/src/config.js`. Gas is sponsored
 through the in-app faucet above.
 
-## Email sign up with Privy
+## Email sign up, Privy underneath
 
-Pryva supports email and Google sign up through Privy embedded
-wallets, so people can join without MetaMask. Sign up creates a
-wallet inside Pryva, then the in-app faucet automatically sends
-0.005 tBNB if the new wallet has no gas. MetaMask connect stays
-available as a secondary option. Privy is free up to 499 monthly
-active users, which covers the hackathon and early launch.
+Privy is underneath Pryva. Users just sign up with email or Google.
+Under the hood, Privy creates an embedded wallet for them on BSC
+testnet, so people can join without MetaMask or a seed phrase. The
+in-app faucet then automatically sends 0.005 tBNB if the new wallet
+has no gas, so sign up to first private payment needs no external
+wallet and no external faucet. MetaMask connect stays available as
+a secondary option for people who already have a wallet. Privy is
+free up to 499 monthly active users, which covers the hackathon
+and early launch. This is live on the production site.
 
 The code is behind the `VITE_PRIVY_APP_ID` build variable. When it
 is empty, email sign up is off and the pay page works exactly as
@@ -329,7 +332,7 @@ before with direct MetaMask connect. The App ID is public and safe
 to put in the frontend bundle. Never put a Privy app secret in the
 frontend or this repo.
 
-To turn it on:
+To turn it on for your own deployment:
 
 1. Create an app at [dashboard.privy.io](https://dashboard.privy.io).
 2. In the Privy dashboard, enable **Email** and **Google** login

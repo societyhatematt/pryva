@@ -9,15 +9,25 @@ const landing = document.getElementById("view-landing");
 const payView = document.getElementById("view-pay");
 let appStarted = false;
 
+function jumpToTop() {
+  const html = document.documentElement;
+  const prev = html.style.scrollBehavior;
+  html.style.scrollBehavior = "auto";
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  requestAnimationFrame(() => { html.style.scrollBehavior = prev; });
+}
+
 function route() {
   const isPay = location.hash.startsWith("#/pay");
   landing.hidden = isPay;
   payView.hidden = !isPay;
   if (isPay) {
-    window.scrollTo(0, 0);
+    jumpToTop();
     if (!appStarted) { appStarted = true; initApp(); }
-  } else if (location.hash.length > 2) {
+  } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
     document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  } else {
+    jumpToTop();
   }
 }
 window.addEventListener("hashchange", route);

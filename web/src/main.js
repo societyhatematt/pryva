@@ -42,15 +42,12 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal, .assemble").forEach((el) => io.observe(el));
 
-/* ---------- nav + scroll progress ---------- */
+/* ---------- nav ---------- */
 const nav = document.getElementById("site-nav");
-const progress = document.getElementById("scroll-progress");
 
 function onScroll() {
   const y = window.scrollY;
   nav.classList.toggle("scrolled", y > 40);
-  const max = document.documentElement.scrollHeight - innerHeight;
-  progress.style.width = `${max > 0 ? (y / max) * 100 : 0}%`;
 }
 window.addEventListener("scroll", onScroll, { passive: true });
 onScroll();

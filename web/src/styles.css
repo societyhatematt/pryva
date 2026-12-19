@@ -21,7 +21,6 @@ code{font-family:var(--mono);font-size:.9em}
 .lime{color:var(--lime)}
 .fine{font-size:.85rem;color:var(--muted)}
 .text-link{color:var(--lime);font-weight:600}
-#scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--lime2),var(--lime));z-index:60}
 
 /* Nav */
 .nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:2rem;padding:1rem clamp(1rem,4vw,3rem);transition:background .3s,padding .3s,border-color .3s;border-bottom:1px solid transparent}

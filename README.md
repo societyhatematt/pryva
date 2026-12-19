@@ -2,6 +2,8 @@
 
 **Pay @anyone. Nobody sees amounts.**
 
+Live: https://pryva-production.up.railway.app
+
 ## Look
 
 ![Pryva logo: lime ribbon P and Pryva wordmark](assets/pryva-logo.jpg)
@@ -24,8 +26,6 @@ The website in `web/` is a Vite app. The landing page explains the
 product. **Start paying privately** opens a separate pay page (`#/pay`)
 wired to the live contract. Without a wallet, the pay page runs in a
 clearly labelled demo mode and sends nothing.
-
-Live site: https://pryva-production.up.railway.app
 
 ## Live on BSC testnet
 

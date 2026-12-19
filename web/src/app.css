@@ -219,3 +219,8 @@
   .payroll-row .handle-input{padding-left:.55rem;gap:.1rem}
   .payroll-row .handle-input input{padding-left:.3rem;padding-right:.3rem}
 }
+
+.demo-banner{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.demo-banner span{flex:1 1 320px}
+#btn-metamask{flex:none}
+@media(max-width:640px){#btn-metamask{width:100%;min-height:50px}}

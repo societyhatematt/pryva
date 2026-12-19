@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 // Cross-origin isolation headers help the FHE WASM runtime use threads.
 // On static hosting, set the same two headers for the site (see README).
@@ -8,6 +9,7 @@ const isolationHeaders = {
 };
 
 export default defineConfig({
+  plugins: [react()],
   base: "./",
   server: { headers: isolationHeaders },
   preview: { headers: isolationHeaders, allowedHosts: true },

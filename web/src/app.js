@@ -15,6 +15,10 @@ let provider = null; // BrowserProvider
 let signer = null;
 let account = null;
 let busy = false;
+let connectionSource = null; // "privy" | "metamask"
+let privyLogin = null;
+let privyLogout = null;
+const privyConfigured = Boolean(CONFIG.privyAppId);
 
 const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
 const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals);
@@ -100,14 +104,15 @@ function refreshButtons() {
     "btn-reveal-earned", "btn-reveal-balance"]) {
     $(id).disabled = !on || busy;
   }
-  $("btn-connect").textContent = on ? short(account) : "Connect wallet";
+  $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
+  $("btn-metamask").hidden = !privyConfigured || on;
   $("demo-banner").classList.toggle("hidden", on);
 }
 
 /* ---------------- wallet ---------------- */
 
-async function ensureChain() {
-  const switchChain = () => window.ethereum.request({
+async function ensureChain(eip1193) {
+  const switchChain = () => eip1193.request({
     method: "wallet_switchEthereumChain",
     params: [{ chainId: CONFIG.chainIdHex }],
   });
@@ -116,8 +121,12 @@ async function ensureChain() {
   } catch (e) {
     const msg = String(e?.message || e || "");
     const notAdded = e?.code === 4902 || /unrecognized chain|not added|unknown chain|chain.*not.*found/i.test(msg);
-    if (!notAdded) throw e;
-    await window.ethereum.request({
+    if (!notAdded) {
+      const current = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
+      if (current && parseInt(current, 16) === CONFIG.chainId) return;
+      throw e;
+    }
+    await eip1193.request({
       method: "wallet_addEthereumChain",
       params: [{
         chainId: CONFIG.chainIdHex,
@@ -131,25 +140,49 @@ async function ensureChain() {
   }
 }
 
-async function connect() {
-  if (!window.ethereum) {
-    toast("No wallet found. Install MetaMask, then reload.", true);
-    logActivity("No injected wallet (window.ethereum) found, demo mode.", true);
-    return;
-  }
-  await ensureChain();
-  provider = new ethers.BrowserProvider(window.ethereum);
-  const accounts = await provider.send("eth_requestAccounts", []);
-  account = ethers.getAddress(accounts[0]);
-  signer = await provider.getSigner();
+async function connectWithProvider(eip1193, { source = "metamask", address = null, autoFaucet = false } = {}) {
+  await ensureChain(eip1193);
+  provider = new ethers.BrowserProvider(eip1193);
+  let accounts = [];
+  try { accounts = await provider.send("eth_requestAccounts", []); } catch { /* embedded wallets may only expose eth_accounts */ }
+  if (!accounts?.length) accounts = await provider.send("eth_accounts", []).catch(() => []);
+  account = ethers.getAddress(address || accounts[0]);
+  signer = await provider.getSigner(account);
+  connectionSource = source;
   clearPermitCache();
   $("wallet-address").textContent = account;
   $("input-faucet-address").value = account;
   setStep("connect", true);
-  logActivity(`Connected ${short(account)} on BSC testnet.`);
-  toast("Wallet connected");
+  logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
+  toast(source === "privy" ? "Signed in, wallet ready" : "Wallet connected");
   await refreshWallet();
   refreshButtons();
+  if (autoFaucet) await maybeAutoClaimFaucet();
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    toast(privyConfigured ? "No MetaMask found. Sign up with email instead." : "No wallet found. Install MetaMask, then reload.", true);
+    logActivity("No injected wallet (window.ethereum) found, demo mode.", true);
+    return;
+  }
+  await connectWithProvider(window.ethereum, { source: "metamask" });
+}
+
+async function maybeAutoClaimFaucet() {
+  if (!account) return;
+  const guardKey = `pryva-autofaucet:${account.toLowerCase()}`;
+  try {
+    const tbnb = await readProvider.getBalance(account);
+    if (Number(ethers.formatEther(tbnb)) >= 0.001) return;
+    if (sessionStorage.getItem(guardKey)) return;
+    sessionStorage.setItem(guardKey, "1");
+    logActivity("New wallet has no gas. Claiming your sponsored 0.005 tBNB…");
+    await claimFaucet(account, { auto: true });
+  } catch (e) {
+    // Cooldown or empty dispenser: the manual faucet bar still works.
+    logActivity(`Auto gas claim skipped: ${friendlyError(e)}`, true);
+  }
 }
 
 function toggleWalletMenu(force) {
@@ -163,8 +196,10 @@ function toggleWalletMenu(force) {
   }
 }
 
-function disconnect() {
+async function disconnect() {
+  const wasPrivy = connectionSource === "privy";
   account = null;
+  connectionSource = null;
   signer = null;
   provider = null;
   clearPermitCache();
@@ -177,6 +212,9 @@ function disconnect() {
   refreshButtons();
   toast("Disconnected");
   logActivity("Wallet disconnected from Pryva.");
+  if (wasPrivy && privyLogout) {
+    try { await privyLogout(); } catch (e) { console.warn("Privy logout", e); }
+  }
 }
 
 async function refreshWallet() {
@@ -423,8 +461,8 @@ async function refreshFaucetStatus() {
   } catch { /* local dev without server, keep default copy */ }
 }
 
-async function claimFaucet() {
-  const address = ($("input-faucet-address").value.trim() || account || "");
+async function claimFaucet(addressOverride = null, { auto = false } = {}) {
+  const address = (addressOverride || $("input-faucet-address").value.trim() || account || "");
   if (!ethers.isAddress(address)) throw new Error("Paste your wallet address first, or connect your wallet.");
   const res = await fetch("/api/faucet", {
     method: "POST",
@@ -436,7 +474,7 @@ async function claimFaucet() {
   $("faucet-status").innerHTML =
     `Sent 0.005 tBNB to ${short(data.address)}. <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">View tx</a>`;
   logActivity(`Faucet sent 0.005 tBNB to ${short(data.address)}, <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">view tx</a>`);
-  toast("0.005 tBNB sent");
+  toast(auto ? "Gas sponsored, 0.005 tBNB sent" : "0.005 tBNB sent");
   refreshFaucetStatus();
   if (account) refreshWallet();
 }
@@ -451,8 +489,30 @@ export function initApp() {
 
   $("btn-connect").addEventListener("click", (e) => {
     if (account) { toggleWalletMenu(); return; }
+    if (privyConfigured) {
+      if (privyLogin) privyLogin();
+      else toast("Loading sign up, one second…");
+      return;
+    }
     run(e.currentTarget, "Connecting", connect);
   });
+  $("btn-metamask").addEventListener("click", (e) => run(e.currentTarget, "Connecting", connect));
+  if (privyConfigured) {
+    $("demo-banner-text").innerHTML =
+      "<strong>Sign up with email.</strong> Pryva creates your wallet and sponsors your test gas. " +
+      "Everything below is test tokens, no real funds. Prefer your own wallet?";
+    import("./privy.jsx")
+      .then((m) => m.mountPrivy({
+        connectWithProvider,
+        register: ({ login, logout }) => { privyLogin = login; privyLogout = logout; refreshButtons(); },
+        isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
+        log: (msg, isError) => logActivity(msg, isError),
+      }))
+      .catch((e) => {
+        console.error("Privy failed to load", e);
+        logActivity("Email sign up failed to load. Use MetaMask below.", true);
+      });
+  }
   $("menu-copy").addEventListener("click", async () => {
     await navigator.clipboard.writeText(account);
     toast("Address copied");
@@ -492,11 +552,12 @@ export function initApp() {
   if (window.ethereum) {
     window.ethereum.on?.("accountsChanged", () => location.reload());
     window.ethereum.on?.("chainChanged", () => location.reload());
-    // Silent reconnect if already authorized.
-    window.ethereum.request({ method: "eth_accounts" })
+    // Silent reconnect if already authorized. Skipped when Privy is on,
+    // the Privy island restores its own session and would race this.
+    if (!privyConfigured) window.ethereum.request({ method: "eth_accounts" })
       .then((accs) => { if (accs?.length) connect().catch(() => {}); })
       .catch(() => {});
-  } else {
+  } else if (!privyConfigured) {
     logActivity("No wallet detected, demo mode. Install MetaMask to send real testnet payments.");
   }
   refreshButtons();

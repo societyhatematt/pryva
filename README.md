@@ -311,8 +311,42 @@ Cross-Origin-Embedder-Policy: require-corp
 ```
 
 The public BSC testnet RPC is slow between transactions. For a demo,
-put a dedicated RPC endpoint in `web/src/config.js`. Users need a
-browser wallet. Gas is sponsored through the in-app faucet above.
+put a dedicated RPC endpoint in `web/src/config.js`. Gas is sponsored
+through the in-app faucet above.
+
+## Email sign up with Privy
+
+Pryva supports email and Google sign up through Privy embedded
+wallets, so people can join without MetaMask. Sign up creates a
+wallet inside Pryva, then the in-app faucet automatically sends
+0.005 tBNB if the new wallet has no gas. MetaMask connect stays
+available as a secondary option. Privy is free up to 499 monthly
+active users, which covers the hackathon and early launch.
+
+The code is behind the `VITE_PRIVY_APP_ID` build variable. When it
+is empty, email sign up is off and the pay page works exactly as
+before with direct MetaMask connect. The App ID is public and safe
+to put in the frontend bundle. Never put a Privy app secret in the
+frontend or this repo.
+
+To turn it on:
+
+1. Create an app at [dashboard.privy.io](https://dashboard.privy.io).
+2. In the Privy dashboard, enable **Email** and **Google** login
+   methods. Wallet login can stay enabled too.
+3. Add `pryva-production.up.railway.app` to the allowed domains
+   (and `localhost` if testing locally).
+4. Copy the **App ID** from the app settings.
+5. In Railway, open the Pryva service variables and set
+   `VITE_PRIVY_APP_ID` to that App ID.
+6. Redeploy the service. Vite bakes the variable in at build time,
+   so setting it without a redeploy changes nothing.
+7. Open the pay page and confirm the primary button reads
+   **Sign up / Log in**, then test a full email sign up, faucet
+   claim, handle claim, and payment before announcing it.
+
+Local test: copy `web/.env.example` to `web/.env`, set
+`VITE_PRIVY_APP_ID`, then run `npm run dev` in `web/`.
 
 ## Project layout
 
@@ -326,6 +360,7 @@ SPIKE-REPORT.md          Research notes, SDK lessons, deployment record
 web/index.html           Landing page
 web/src/main.js          Landing motion and interactions
 web/src/app.js           Pay page: wallet, pay, payroll, claim, reveal
+web/src/privy.jsx        Privy email sign up island, lazy loaded
 web/src/fhe.js           @fhevm/sdk encryption and decryption wrapper
 web/src/config.js        Addresses and RPC in one place
 web/src/abi.js           Contract ABIs

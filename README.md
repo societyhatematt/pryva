@@ -1,5 +1,8 @@
 # Pryva
 
+[![CI](https://github.com/0andadream/pryva/actions/workflows/ci.yml/badge.svg)](https://github.com/0andadream/pryva/actions/workflows/ci.yml)
+
+
 **Pay @anyone. Nobody sees amounts.**
 
 Live: https://pryva-production.up.railway.app

@@ -332,3 +332,11 @@
 .setup-intro strong{color:var(--text)}
 .history-loading{color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem}
 .balance-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* UI restraint pass */
+.app-panel,.app-card{scroll-margin-top:150px}
+.app-tabs{background:rgba(10,18,12,.97);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+#view-pay.logged-out .wallet-bar{display:none}
+#view-pay.logged-out .demo-banner{margin-top:1.1rem}
+#view-pay.logged-out .faucet-bar{padding:.85rem 1.1rem}
+@media(max-width:760px){.app-panel,.app-card{scroll-margin-top:126px}}

@@ -42,9 +42,7 @@
             <a class="btn btn-outline btn-lg" href="#how">See how it works</a>
           </div>
           <ul class="hero-points reveal">
-            <li>Amounts encrypted with Zama FHE</li>
-            <li>No amount visibility for anyone else</li>
-            <li>Built for individuals and teams</li>
+            <li>Amounts encrypted with Zama FHE. Only the receiver can reveal theirs.</li>
           </ul>
         </div>
 
@@ -74,10 +72,6 @@
                   <li><span class="avatar a3">D</span><div><strong>@dev</strong><small>Engineering</small></div><span class="blurred amt">$4,500</span><span class="chip">Sealed</span></li>
                 </ul>
                 <p class="fine">Amounts hidden from everyone else</p>
-              </div>
-              <div class="dash-card dash-feed">
-                <div class="dash-card-head"><span>Private payouts</span><span class="live-dot">live demo</span></div>
-                <ul class="feed" id="payout-feed"></ul>
               </div>
             </div>
           </div>
@@ -192,7 +186,7 @@
       </section>
 
       <!-- Security -->
-      <section class="section" id="security">
+      <section class="section light-section" id="security">
         <p class="eyebrow reveal">Security</p>
         <h2 class="reveal">Security</h2>
         <div class="cards-3">
@@ -246,7 +240,7 @@
   </div>
 
   <!-- ======================= PAY APP ======================= -->
-  <div id="view-pay" hidden>
+  <div id="view-pay" class="logged-out" hidden>
     <header class="nav app-nav">
       <a class="brand" href="#/" aria-label="Back to Pryva home">
         <img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" />
@@ -256,7 +250,7 @@
       <div class="nav-cta">
         <a class="btn btn-ghost" href="#/">← Home</a>
         <div class="wallet-menu-wrap">
-          <button class="btn btn-lime" id="btn-connect" aria-haspopup="menu" aria-expanded="false">Connect wallet</button>
+          <button class="btn btn-lime" id="btn-connect" aria-haspopup="menu" aria-expanded="false">Sign up / Log in</button>
           <div class="wallet-menu" id="wallet-menu" role="menu" hidden>
             <div class="wallet-menu-addr" id="wallet-menu-addr"></div>
             <button role="menuitem" id="menu-copy">Copy address</button>

@@ -496,6 +496,7 @@ function refreshButtons() {
     $(id).disabled = !on || busy;
   }
   $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
+  document.getElementById("view-pay")?.classList.toggle("logged-out", !on);
   $("btn-metamask").hidden = !privyConfigured || on;
   $("demo-banner").classList.toggle("hidden", on);
 }

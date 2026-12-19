@@ -25,6 +25,8 @@ product. **Start paying privately** opens a separate pay page (`#/pay`)
 wired to the live contract. Without a wallet, the pay page runs in a
 clearly labelled demo mode and sends nothing.
 
+Live site: https://pryva-production.up.railway.app
+
 ## Live on BSC testnet
 
 Deployed on 19 December 2026 on BNB Smart Chain testnet, chain ID 97,

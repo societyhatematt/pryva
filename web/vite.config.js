@@ -10,7 +10,7 @@ const isolationHeaders = {
 export default defineConfig({
   base: "./",
   server: { headers: isolationHeaders },
-  preview: { headers: isolationHeaders },
+  preview: { headers: isolationHeaders, allowedHosts: true },
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 4000,

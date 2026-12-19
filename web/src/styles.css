@@ -27,7 +27,7 @@ code{font-family:var(--mono);font-size:.9em}
 .nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:2rem;padding:1rem clamp(1rem,4vw,3rem);transition:background .3s,padding .3s,border-color .3s;border-bottom:1px solid transparent}
 .nav.scrolled{background:rgba(6,10,7,.82);backdrop-filter:blur(14px);border-color:var(--line-soft);padding-top:.6rem;padding-bottom:.6rem}
 .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.35rem}
-.logo-mark{width:32px;height:32px}
+.logo-mark{width:36px;height:32px;object-fit:contain}
 .nav-links{display:flex;gap:1.6rem;margin-left:auto}
 .nav-links a{color:var(--muted);font-weight:600}
 .nav-links a:hover{color:var(--text)}

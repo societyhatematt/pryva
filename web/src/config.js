@@ -1,0 +1,27 @@
+// Pryva network + contract config. Single source of truth for the frontend.
+// Testnet only — no real funds. No private keys anywhere in this app.
+
+export const CONFIG = {
+  chainId: 97,
+  chainIdHex: "0x61",
+  chainName: "BNB Smart Chain Testnet",
+  nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
+  rpcUrl: "https://bsc-testnet-dataseed.bnbchain.org",
+  explorerUrl: "https://testnet.bscscan.com",
+  // Chain 97 has no KMSGeneration contract, so the Zama SDK verifies the
+  // FHE key/CRS against Sepolia. Read-only; no funds or signing there.
+  sepoliaRpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+
+  pryvaPay: "0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac",
+  // Zama ERC-7984 confidential token mock (settlement token, 6 decimals)
+  cUsdc: "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  // Plain ERC-20 mock you mint + wrap into cUsdc
+  usdc: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+
+  tokenDecimals: 6,
+  tokenSymbol: "cUSDC (test)",
+  faucetUrl: "https://www.bnbchain.org/en/testnet-faucet",
+};
+
+export const txUrl = (hash) => `${CONFIG.explorerUrl}/tx/${hash}`;
+export const addressUrl = (addr) => `${CONFIG.explorerUrl}/address/${addr}`;

@@ -1,0 +1,424 @@
+// Pryva pay app — real wiring to PryvaPay on BSC testnet.
+// Connect wallet -> claim handle -> mint+wrap test cUSDC -> approve ->
+// encrypt in browser (Zama FHE) -> pay / payroll / claim / reveal / proof.
+import { ethers } from "ethers";
+import { CONFIG, txUrl } from "./config.js";
+import { PRYVA_ABI, USDC_ABI, C_USDC_ABI } from "./abi.js";
+import { encryptAmounts, decryptHandle, clearPermitCache } from "./fhe.js";
+
+const $ = (id) => document.getElementById(id);
+const readProvider = new ethers.JsonRpcProvider(CONFIG.rpcUrl);
+const pryvaRead = new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, readProvider);
+const cusdcRead = new ethers.Contract(CONFIG.cUsdc, C_USDC_ABI, readProvider);
+
+let provider = null; // BrowserProvider
+let signer = null;
+let account = null;
+let busy = false;
+
+const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
+const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals);
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const normalizeHandle = (v) => v.trim().toLowerCase().replace(/^@+/, "");
+const validHandle = (h) => /^[a-z0-9][a-z0-9._-]{1,31}$/.test(h);
+const memoHash = (note) => ethers.keccak256(ethers.toUtf8Bytes(note || "pryva payment"));
+
+function toast(msg, isError = false) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = isError ? "show error" : "show";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.className = ""; }, 5200);
+}
+
+function logActivity(html, isError = false) {
+  const ul = $("activity-log");
+  if (ul.querySelector(".fine")) ul.innerHTML = "";
+  const li = document.createElement("li");
+  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  li.innerHTML = `<time>${time}</time><span class="${isError ? "err" : ""}">${html}</span>`;
+  ul.prepend(li);
+}
+
+function friendlyError(e) {
+  const m = e?.shortMessage || e?.reason || e?.message || String(e);
+  if (/user rejected|denied/i.test(m)) return "You rejected the request in your wallet.";
+  if (/HandleTaken/.test(m)) return "That handle is already claimed.";
+  if (/AlreadyHasHandle/.test(m)) return "This wallet already has a handle.";
+  if (/NothingPending/.test(m)) return "Nothing escrowed for your handle yet.";
+  if (/not authorized/i.test(m)) return "Not authorized — only the sender and receiver can reveal this amount.";
+  if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim from the BNB Chain faucet.";
+  return m.length > 220 ? `${m.slice(0, 220)}…` : m;
+}
+
+/** Run an async action with button spinner + elapsed timer (encrypt is slow). */
+async function run(btn, label, fn) {
+  if (busy) return;
+  busy = true;
+  const original = btn.innerHTML;
+  const start = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - start) / 1000);
+    btn.innerHTML = `<span class="spinner"></span> ${label}${s >= 3 ? ` · ${s}s` : ""}`;
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  btn.disabled = true;
+  try {
+    return await fn();
+  } catch (e) {
+    console.error(e);
+    toast(friendlyError(e), true);
+    logActivity(friendlyError(e), true);
+    return undefined;
+  } finally {
+    clearInterval(timer);
+    btn.innerHTML = original;
+    btn.disabled = false;
+    busy = false;
+    refreshButtons();
+  }
+}
+
+async function sendTx(label, txPromise) {
+  const tx = await txPromise;
+  logActivity(`${label} sent — <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
+  const receipt = await tx.wait();
+  if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
+  logActivity(`${label} confirmed ✓ <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">BscScan</a>`);
+  return receipt;
+}
+
+function setStep(name, done) {
+  document.querySelector(`#steps [data-step="${name}"]`)?.classList.toggle("done", done);
+}
+
+function refreshButtons() {
+  const on = !!account;
+  for (const id of ["btn-register", "btn-claim", "btn-fund", "btn-operator", "btn-pay",
+    "btn-payroll", "btn-reveal-payslip", "btn-reveal-run", "btn-proof",
+    "btn-reveal-earned", "btn-reveal-balance"]) {
+    $(id).disabled = !on || busy;
+  }
+  $("btn-connect").textContent = on ? short(account) : "Connect wallet";
+  $("demo-banner").classList.toggle("hidden", on);
+}
+
+/* ---------------- wallet ---------------- */
+
+async function ensureChain() {
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.chainIdHex }] });
+  } catch (e) {
+    if (e.code === 4902) {
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId: CONFIG.chainIdHex,
+          chainName: CONFIG.chainName,
+          nativeCurrency: CONFIG.nativeCurrency,
+          rpcUrls: [CONFIG.rpcUrl],
+          blockExplorerUrls: [CONFIG.explorerUrl],
+        }],
+      });
+    } else throw e;
+  }
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    toast("No wallet found. Install MetaMask, then reload.", true);
+    logActivity("No injected wallet (window.ethereum) found — demo mode.", true);
+    return;
+  }
+  await ensureChain();
+  provider = new ethers.BrowserProvider(window.ethereum);
+  const accounts = await provider.send("eth_requestAccounts", []);
+  account = ethers.getAddress(accounts[0]);
+  signer = await provider.getSigner();
+  clearPermitCache();
+  $("wallet-address").textContent = account;
+  setStep("connect", true);
+  logActivity(`Connected ${short(account)} on BSC testnet.`);
+  toast("Wallet connected");
+  await refreshWallet();
+  refreshButtons();
+}
+
+async function refreshWallet() {
+  if (!account) return;
+  try {
+    const [tbnb, handleHash, isOp] = await Promise.all([
+      readProvider.getBalance(account),
+      pryvaRead.ownerHandle(account),
+      cusdcRead.isOperator(account, CONFIG.pryvaPay),
+    ]);
+    $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
+    const hasHandle = handleHash !== ethers.ZeroHash;
+    $("wallet-handle").textContent = hasHandle ? (localStorage.getItem(`pryva-handle:${account}`) || "claimed ✓") : "none yet";
+    setStep("handle", hasHandle);
+    setStep("operator", isOp);
+    $("operator-status").textContent = isOp
+      ? "Pryva is approved to pull your cUSDC when you pay."
+      : "Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.";
+    if (Number(ethers.formatEther(tbnb)) < 0.001) {
+      logActivity(`Low tBNB — claim free testnet gas from the <a href="${CONFIG.faucetUrl}" target="_blank" rel="noreferrer">BNB Chain faucet</a>.`, true);
+    }
+  } catch (e) {
+    console.warn("refreshWallet", e);
+  }
+}
+
+function contracts() {
+  return {
+    pryva: new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, signer),
+    usdc: new ethers.Contract(CONFIG.usdc, USDC_ABI, signer),
+    cusdc: new ethers.Contract(CONFIG.cUsdc, C_USDC_ABI, signer),
+  };
+}
+
+/* ---------------- actions ---------------- */
+
+async function checkHandle(inputId, statusId) {
+  const h = normalizeHandle($(inputId).value);
+  const status = $(statusId);
+  if (!h) { status.textContent = ""; return null; }
+  if (!validHandle(h)) {
+    status.textContent = "2–32 chars: letters, numbers, . _ -";
+    status.className = "field-note warn";
+    return null;
+  }
+  try {
+    const owner = await pryvaRead.resolveHandle(h);
+    if (owner === ethers.ZeroAddress) {
+      status.textContent = `@${h} is unclaimed — payments to it escrow until claimed.`;
+      status.className = "field-note";
+    } else if (account && owner.toLowerCase() === account.toLowerCase()) {
+      status.textContent = `@${h} is yours ✓`;
+      status.className = "field-note ok";
+    } else {
+      status.textContent = `@${h} is claimed (${short(owner)}). Payments go straight to them.`;
+      status.className = "field-note ok";
+    }
+  } catch { status.textContent = ""; }
+  return h;
+}
+
+async function registerHandle() {
+  const h = await checkHandle("input-handle", "handle-status");
+  if (!h) throw new Error("Enter a valid handle first.");
+  const { pryva } = contracts();
+  await sendTx(`Claim @${h}`, pryva.registerHandle(h));
+  localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
+  toast(`@${h} is yours`);
+  await refreshWallet();
+}
+
+async function claimPending() {
+  const { pryva } = contracts();
+  await sendTx("Claim escrowed payments", pryva.claimPending());
+  toast("Escrowed payments claimed — reveal your balance");
+}
+
+async function fund() {
+  const amount = parseAmt($("input-fund-amount").value);
+  if (amount <= 0n) throw new Error("Enter an amount above zero.");
+  const { usdc, cusdc } = contracts();
+  const bal = await usdc.balanceOf(account);
+  if (bal < amount) await sendTx(`Mint ${fmt(amount)} test USDC`, usdc.mint(account, amount));
+  await sendTx("Approve wrap", usdc.approve(CONFIG.cUsdc, amount));
+  await sendTx(`Wrap into confidential cUSDC`, cusdc.wrap(account, amount));
+  setStep("fund", true);
+  toast("Confidential balance funded");
+  $("wallet-balance").textContent = "••••";
+}
+
+async function approveOperator() {
+  const { cusdc } = contracts();
+  const until = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
+  await sendTx("Approve Pryva (7 days)", cusdc.setOperator(CONFIG.pryvaPay, until));
+  toast("Pryva approved");
+  await refreshWallet();
+}
+
+async function requireOperator() {
+  const ok = await cusdcRead.isOperator(account, CONFIG.pryvaPay);
+  if (!ok) throw new Error("Approve Pryva first (step 4) so it can pull your cUSDC.");
+}
+
+function parsePaymentIds(receipt) {
+  const iface = new ethers.Interface(PRYVA_ABI);
+  const ids = [];
+  let runId = null;
+  for (const log of receipt.logs) {
+    try {
+      const ev = iface.parseLog(log);
+      if (ev?.name === "PaymentSealed") ids.push(Number(ev.args.paymentId));
+      if (ev?.name === "PayrollRunSealed") runId = Number(ev.args.runId);
+    } catch { /* other contracts' logs */ }
+  }
+  return { ids, runId };
+}
+
+async function pay() {
+  const handle = normalizeHandle($("input-pay-handle").value);
+  if (!validHandle(handle)) throw new Error("Enter a valid @handle to pay.");
+  const amount = parseAmt($("input-pay-amount").value || "0");
+  if (amount <= 0n) throw new Error("Enter an amount above zero.");
+  await requireOperator();
+
+  logActivity(`Encrypting ${fmt(amount)} cUSDC for @${handle} in your browser…`);
+  const enc = await encryptAmounts(readProvider, [amount], account);
+  const { pryva } = contracts();
+  const receipt = await sendTx(
+    `Pay @${handle} (sealed)`,
+    pryva.payHandle(handle, enc.encryptedValues[0], enc.inputProof, memoHash($("input-pay-note").value)),
+  );
+  const { ids } = parsePaymentIds(receipt);
+  const paymentId = ids[0];
+  setStep("pay", true);
+  const box = $("pay-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Sealed and sent to @${handle}.</strong><br>
+    Payment ID <strong>${paymentId}</strong> · <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a><br>
+    <span class="fine">What the chain sees: ciphertext. What @${handle} sees: the amount, after they reveal it.</span>`;
+  $("input-payment-id").value = paymentId;
+  toast(`Paid @${handle} privately`);
+}
+
+/* payroll rows */
+function payrollRow(handle = "", amount = "") {
+  const row = document.createElement("div");
+  row.className = "payroll-row";
+  row.innerHTML = `
+    <label>Handle<div class="handle-input"><span>@</span><input class="pr-handle" type="text" placeholder="designer" value="${handle}" autocomplete="off"></div></label>
+    <label>Salary (cUSDC)<input class="pr-amount" type="number" min="0" step="any" placeholder="300" value="${amount}"></label>
+    <button type="button" class="row-remove" aria-label="Remove person">×</button>`;
+  row.querySelector(".row-remove").addEventListener("click", () => { row.remove(); updatePayrollCount(); });
+  return row;
+}
+function updatePayrollCount() {
+  const n = document.querySelectorAll(".payroll-row").length;
+  $("payroll-count").textContent = `${n} ${n === 1 ? "person" : "people"} · max 10 per run`;
+  $("btn-add-row").disabled = n >= 10;
+}
+
+async function runPayroll() {
+  const rows = [...document.querySelectorAll(".payroll-row")];
+  const handles = rows.map((r) => normalizeHandle(r.querySelector(".pr-handle").value));
+  const amounts = rows.map((r) => parseAmt(r.querySelector(".pr-amount").value || "0"));
+  if (handles.length === 0 || handles.length > 10) throw new Error("Payroll needs 1–10 people.");
+  if (handles.some((h) => !validHandle(h))) throw new Error("Every payroll row needs a valid @handle.");
+  if (amounts.some((a) => a <= 0n)) throw new Error("Every salary must be above zero.");
+  await requireOperator();
+
+  logActivity(`Encrypting ${handles.length} salaries in your browser…`);
+  const enc = await encryptAmounts(readProvider, amounts, account);
+  const { pryva } = contracts();
+  const receipt = await sendTx(
+    `Payroll for ${handles.length} people (sealed)`,
+    pryva.runPayroll(handles, enc.encryptedValues, enc.inputProof, memoHash("pryva payroll")),
+  );
+  const { ids, runId } = parsePaymentIds(receipt);
+  const box = $("payroll-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Payroll run ${runId} sealed.</strong><br>
+    ${handles.map((h, i) => `@${h} · payment ${ids[i]}`).join("<br>")}<br>
+    <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a>
+    <span class="fine">Each person can reveal only their own salary. You can reveal the run total.</span>`;
+  if (runId) $("input-run-id").value = runId;
+  toast("Payroll sent, salaries sealed");
+}
+
+/* reveals + proof */
+async function revealBalance() {
+  const handle = await cusdcRead.confidentialBalanceOf(account);
+  const value = await decryptHandle(readProvider, signer, CONFIG.cUsdc, handle);
+  $("wallet-balance").textContent = `${fmt(value)} ${CONFIG.tokenSymbol}`;
+  logActivity(`Balance revealed to you only: ${fmt(value)} ${CONFIG.tokenSymbol}.`);
+}
+
+async function revealPayslip() {
+  const id = $("input-payment-id").value;
+  if (id === "") throw new Error("Enter a payment ID.");
+  const handle = await pryvaRead.paymentAmount(BigInt(id));
+  const value = await decryptHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+  const box = $("payslip-result");
+  box.hidden = false;
+  box.innerHTML = `Payment ${id} amount<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
+}
+
+async function revealRun() {
+  const id = $("input-run-id").value;
+  if (id === "") throw new Error("Enter a payroll run ID.");
+  const handle = await pryvaRead.runTotal(BigInt(id));
+  const value = await decryptHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+  const box = $("run-result");
+  box.hidden = false;
+  box.innerHTML = `Run ${id} total (employer only)<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
+}
+
+async function grantProof() {
+  const auditor = $("input-auditor").value.trim();
+  if (!ethers.isAddress(auditor)) throw new Error("Enter a valid auditor address (0x…).");
+  const { pryva } = contracts();
+  await sendTx(`Grant income proof to ${short(auditor)}`, pryva.grantIncomeProof(auditor));
+  const box = $("proof-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings — nothing else, and not future earnings.`;
+  toast("Income proof granted");
+}
+
+async function revealEarned() {
+  const handle = await pryvaRead.lifetimeEarned(account);
+  const value = await decryptHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+  const box = $("proof-result");
+  box.hidden = false;
+  box.innerHTML = `Your lifetime earnings on Pryva<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
+}
+
+/* ---------------- init ---------------- */
+
+export function initApp() {
+  const rows = $("payroll-rows");
+  rows.append(payrollRow("pryva-designer", "300"), payrollRow("pryva-editor", "200"), payrollRow("pryva-dev", "450"));
+  updatePayrollCount();
+  $("btn-add-row").addEventListener("click", () => { rows.append(payrollRow()); updatePayrollCount(); });
+
+  $("btn-connect").addEventListener("click", (e) => run(e.currentTarget, "Connecting", connect));
+  $("btn-register").addEventListener("click", (e) => run(e.currentTarget, "Claiming handle", registerHandle));
+  $("btn-claim").addEventListener("click", (e) => run(e.currentTarget, "Claiming escrow", claimPending));
+  $("btn-fund").addEventListener("click", (e) => run(e.currentTarget, "Minting + wrapping", fund));
+  $("btn-operator").addEventListener("click", (e) => run(e.currentTarget, "Approving", approveOperator));
+  $("btn-pay").addEventListener("click", (e) => run(e.currentTarget, "Encrypting + sending", pay));
+  $("btn-payroll").addEventListener("click", (e) => run(e.currentTarget, "Encrypting payroll", runPayroll));
+  $("btn-reveal-balance").addEventListener("click", (e) => run(e.currentTarget, "Decrypting", revealBalance));
+  $("btn-reveal-payslip").addEventListener("click", (e) => run(e.currentTarget, "Decrypting payslip", revealPayslip));
+  $("btn-reveal-run").addEventListener("click", (e) => run(e.currentTarget, "Decrypting total", revealRun));
+  $("btn-proof").addEventListener("click", (e) => run(e.currentTarget, "Granting proof", grantProof));
+  $("btn-reveal-earned").addEventListener("click", (e) => run(e.currentTarget, "Decrypting", revealEarned));
+
+  let debounce;
+  $("input-handle").addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => checkHandle("input-handle", "handle-status"), 450);
+  });
+  $("input-pay-handle").addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => checkHandle("input-pay-handle", "pay-target-status"), 450);
+  });
+  document.querySelectorAll("[data-quick]").forEach((b) =>
+    b.addEventListener("click", () => { $("input-pay-amount").value = b.dataset.quick; }));
+
+  if (window.ethereum) {
+    window.ethereum.on?.("accountsChanged", () => location.reload());
+    window.ethereum.on?.("chainChanged", () => location.reload());
+    // Silent reconnect if already authorized.
+    window.ethereum.request({ method: "eth_accounts" })
+      .then((accs) => { if (accs?.length) connect().catch(() => {}); })
+      .catch(() => {});
+  } else {
+    logActivity("No wallet detected — demo mode. Install MetaMask to send real testnet payments.");
+  }
+  refreshButtons();
+}

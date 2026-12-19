@@ -1,0 +1,21 @@
+{
+  "name": "pryva",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pryva \u2014 pay @anyone, nobody sees amounts. Private handle payments + team payroll with Zama FHE on BSC testnet.",
+  "scripts": {
+    "compile": "node scripts/compile.mjs",
+    "deploy:bsc-testnet": "node scripts/deploy.mjs",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@fhevm/sdk": "0.14.10",
+    "@fhevm/solidity": "0.14.9",
+    "@openzeppelin/confidential-contracts": "^0.5.3",
+    "@openzeppelin/contracts": "^5.6.1",
+    "ethers": "^6.13.0"
+  },
+  "devDependencies": {
+    "solc": "^0.8.27"
+  }
+}

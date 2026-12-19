@@ -1,0 +1,7 @@
+node_modules/
+artifacts/
+.env
+.deployer.json
+.e2e-wallets.json
+web/node_modules/
+web/dist/

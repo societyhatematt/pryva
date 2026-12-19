@@ -1,0 +1,98 @@
+// Zama FHE client wrapper. Lazily loaded so the landing page stays light;
+// the SDK + WASM only download when someone actually pays or reveals.
+//
+// Lessons from the Node E2E (scripts/e2e.mjs, SPIKE-REPORT.md):
+// - setFhevmRuntimeConfig({}) before init; never singleThread (hangs WASM).
+// - Chain 97 has no KMSGeneration contract: pass keyVerification pointing
+//   at Sepolia or client creation throws.
+// - Encrypt takes ~10-30s (key fetch + relayer input-proof job).
+// - Decryption permits are per contract address: payslips decrypt under
+//   PryvaPay, balances under cUSDCMock. Cache one permit per contract.
+import { ethers } from "ethers";
+import { CONFIG } from "./config.js";
+
+let clientPromise = null;
+const permitCache = new Map();
+
+export function getFhevmClient(readProvider) {
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const [{ setFhevmRuntimeConfig, initFhevmRuntime, createFhevmClient }, { bscTestnet, sepolia }] =
+        await Promise.all([import("@fhevm/sdk/ethers"), import("@fhevm/sdk/chains")]);
+      setFhevmRuntimeConfig({});
+      await initFhevmRuntime();
+      return createFhevmClient({
+        provider: readProvider,
+        chain: bscTestnet,
+        options: {
+          keyVerification: {
+            chain: sepolia,
+            client: new ethers.JsonRpcProvider(CONFIG.sepoliaRpcUrl),
+          },
+        },
+      });
+    })();
+    // Allow a retry if init fails (flaky RPC / relayer).
+    clientPromise.catch(() => { clientPromise = null; });
+  }
+  return clientPromise;
+}
+
+/** Encrypt uint64 amounts (BigInt, token base units) for PryvaPay. */
+export async function encryptAmounts(readProvider, amounts, userAddress) {
+  const fhevm = await getFhevmClient(readProvider);
+  const { encryptedValues, inputProof } = await fhevm.encryptValues({
+    values: amounts.map((value) => ({ type: "uint64", value })),
+    contractAddress: CONFIG.pryvaPay,
+    userAddress,
+  });
+  return { encryptedValues, inputProof };
+}
+
+/**
+ * Decrypt one ciphertext handle as the connected wallet.
+ * `contractAddress` is the contract the ACL grant lives under
+ * (PryvaPay for payslips/totals, cUSDCMock for balances).
+ */
+export async function decryptHandle(readProvider, signer, contractAddress, handle) {
+  if (!handle || handle === ethers.ZeroHash) return 0n;
+  const fhevm = await getFhevmClient(readProvider);
+  const signerAddress = await signer.getAddress();
+  const cacheKey = `${signerAddress.toLowerCase()}:${contractAddress.toLowerCase()}`;
+
+  if (!permitCache.has(cacheKey)) {
+    const transportKeyPair = await fhevm.generateTransportKeyPair();
+    const signedPermit = await fhevm.signLegacyDecryptionPermit({
+      contractAddresses: [contractAddress],
+      startTimestamp: Math.floor(Date.now() / 1000),
+      durationSeconds: 7 * 24 * 3600,
+      signerAddress,
+      signer,
+      transportKeyPair,
+    });
+    permitCache.set(cacheKey, { transportKeyPair, signedPermit });
+  }
+  const { transportKeyPair, signedPermit } = permitCache.get(cacheKey);
+
+  let lastErr;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const res = await fhevm.decryptValue({
+        encryptedValue: handle,
+        contractAddress,
+        transportKeyPair,
+        signedPermit,
+      });
+      return BigInt(res.value);
+    } catch (e) {
+      lastErr = e;
+      if (/not authorized/i.test(e?.message || "")) throw e; // ACL denial is final
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
+  throw lastErr;
+}
+
+export function clearPermitCache() {
+  permitCache.clear();
+}

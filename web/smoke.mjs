@@ -1,0 +1,12 @@
+import { ethers } from "ethers";
+import { CONFIG } from "./src/config.js";
+import { PRYVA_ABI } from "./src/abi.js";
+import { encryptAmounts } from "./src/fhe.js";
+const p = new ethers.JsonRpcProvider(CONFIG.rpcUrl);
+const pryva = new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, p);
+console.log("chain", (await p.getNetwork()).chainId.toString());
+console.log("resolve @mattdreams", await pryva.resolveHandle("mattdreams"));
+console.log("paymentCount", (await pryva.paymentCount()).toString(), "payrollRuns", (await pryva.payrollRunCount()).toString());
+const t0 = Date.now();
+const enc = await encryptAmounts(p, [250_000000n], "0x42458279f404091a863Eaa280550B317dD66c9B8");
+console.log("encrypt ok in", ((Date.now()-t0)/1000).toFixed(1)+"s", "handles", enc.encryptedValues.length, "proofBytes", (enc.inputProof.length-2)/2);

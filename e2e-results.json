@@ -1,0 +1,182 @@
+{
+  "startedAt": "2026-12-19T12:26:36.309Z",
+  "chainId": 97,
+  "pryva": "0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac",
+  "txs": [
+    {
+      "label": "register @mattdreams",
+      "hash": "0x4152b64ba039c60fa68d1c0dd8aa21ebff2072f7070c3cdfb28f2dd06ed6a2ad",
+      "url": "https://testnet.bscscan.com/tx/0x4152b64ba039c60fa68d1c0dd8aa21ebff2072f7070c3cdfb28f2dd06ed6a2ad",
+      "gasUsed": "69422",
+      "costTbnb": "0.0000069422",
+      "status": 1
+    },
+    {
+      "label": "register @pryva-designer",
+      "hash": "0xa4a76db80f5cd434dcd9d6b265e538f8846e31926800b6540beae827f23f550e",
+      "url": "https://testnet.bscscan.com/tx/0xa4a76db80f5cd434dcd9d6b265e538f8846e31926800b6540beae827f23f550e",
+      "gasUsed": "69470",
+      "costTbnb": "0.000006947",
+      "status": 1
+    },
+    {
+      "label": "register @pryva-editor",
+      "hash": "0x4ebaa34d33bacdb0391ad4bc4a10a8dd05dbf046e664ef8d69fd2556842cc03c",
+      "url": "https://testnet.bscscan.com/tx/0x4ebaa34d33bacdb0391ad4bc4a10a8dd05dbf046e664ef8d69fd2556842cc03c",
+      "gasUsed": "69446",
+      "costTbnb": "0.0000069446",
+      "status": 1
+    },
+    {
+      "label": "register @pryva-dev",
+      "hash": "0x53ebefd6c824a5c6482b5ab9233d3721d561ef5fde96397196cd144d4ad8925d",
+      "url": "https://testnet.bscscan.com/tx/0x53ebefd6c824a5c6482b5ab9233d3721d561ef5fde96397196cd144d4ad8925d",
+      "gasUsed": "69410",
+      "costTbnb": "0.000006941",
+      "status": 1
+    },
+    {
+      "label": "mint 2000 USDCMock to sender",
+      "hash": "0xc91d328f62ac73af09df170b1caf4301504dd7895666610c68f3473bc03be41d",
+      "url": "https://testnet.bscscan.com/tx/0xc91d328f62ac73af09df170b1caf4301504dd7895666610c68f3473bc03be41d",
+      "gasUsed": "52575",
+      "costTbnb": "0.0000052575",
+      "status": 1
+    },
+    {
+      "label": "approve cUSDCMock wrap",
+      "hash": "0x3ec54a525aacdb546fa2ae21a4bd74b57d5c039118a27da1b8c519013d96ea9a",
+      "url": "https://testnet.bscscan.com/tx/0x3ec54a525aacdb546fa2ae21a4bd74b57d5c039118a27da1b8c519013d96ea9a",
+      "gasUsed": "46892",
+      "costTbnb": "0.0000046892",
+      "status": 1
+    },
+    {
+      "label": "wrap 2000 USDCMock -> cUSDCMock",
+      "hash": "0xfe74e770d208ebb76f89424d4aef0736d8c771a82edcdd2e9bec3913e2b4c6c5",
+      "url": "https://testnet.bscscan.com/tx/0xfe74e770d208ebb76f89424d4aef0736d8c771a82edcdd2e9bec3913e2b4c6c5",
+      "gasUsed": "374961",
+      "costTbnb": "0.0000374961",
+      "status": 1
+    },
+    {
+      "label": "sender setOperator(PryvaPay)",
+      "hash": "0x947e23e4c6a64a900cbd4a14f0625a9f7191d13fe4d77b9fdfced2a3edb8432b",
+      "url": "https://testnet.bscscan.com/tx/0x947e23e4c6a64a900cbd4a14f0625a9f7191d13fe4d77b9fdfced2a3edb8432b",
+      "gasUsed": "51210",
+      "costTbnb": "0.000005121",
+      "status": 1
+    },
+    {
+      "label": "payHandle @mattdreams (250 sealed)",
+      "hash": "0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0",
+      "url": "https://testnet.bscscan.com/tx/0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0",
+      "gasUsed": "841188",
+      "costTbnb": "0.0000841188",
+      "status": 1
+    },
+    {
+      "label": "payHandle @pryva-ghost unclaimed (75 sealed, escrow)",
+      "hash": "0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d",
+      "url": "https://testnet.bscscan.com/tx/0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d",
+      "gasUsed": "768169",
+      "costTbnb": "0.0000768169",
+      "status": 1
+    },
+    {
+      "label": "ghost registers @pryva-ghost",
+      "hash": "0xbcab6490e986129c2cb32f1582d290e806f3c01f71dce8e0a446da10cd10fdce",
+      "url": "https://testnet.bscscan.com/tx/0xbcab6490e986129c2cb32f1582d290e806f3c01f71dce8e0a446da10cd10fdce",
+      "gasUsed": "69434",
+      "costTbnb": "0.0000069434",
+      "status": 1
+    },
+    {
+      "label": "ghost claimPending",
+      "hash": "0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485",
+      "url": "https://testnet.bscscan.com/tx/0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485",
+      "gasUsed": "496987",
+      "costTbnb": "0.0000496987",
+      "status": 1
+    },
+    {
+      "label": "runPayroll designer/editor/dev (sealed)",
+      "hash": "0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013",
+      "url": "https://testnet.bscscan.com/tx/0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013",
+      "gasUsed": "2231525",
+      "costTbnb": "0.0002231525",
+      "status": 1
+    }
+  ],
+  "checks": [
+    {
+      "label": "sender confidential balance after wrap",
+      "ok": true,
+      "detail": ">=2000 cUSDC"
+    },
+    {
+      "label": "isOperator",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "label": "receiver decrypts payslip = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "receiver confidential balance = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "receiver lifetimeEarned = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "outsider cannot decrypt payslip",
+      "ok": true,
+      "detail": "User 0xa0d2855E4ffC15F9F320740C65be3dCf2D883633 is not authorized to decrypt handle 0xde524a344050deb418f705934abdba47f783eb8ef0ff00000000000000610500!\nVersion:"
+    },
+    {
+      "label": "ghost balance after claim = 75",
+      "ok": true,
+      "detail": "75 cUSDC"
+    },
+    {
+      "label": "designer decrypts own salary = 300",
+      "ok": true,
+      "detail": "300 cUSDC"
+    },
+    {
+      "label": "editor decrypts own salary = 200",
+      "ok": true,
+      "detail": "200 cUSDC"
+    },
+    {
+      "label": "dev decrypts own salary = 450",
+      "ok": true,
+      "detail": "450 cUSDC"
+    },
+    {
+      "label": "employer decrypts run total = 950",
+      "ok": true,
+      "detail": "950 cUSDC"
+    },
+    {
+      "label": "employee cannot decrypt coworker salary",
+      "ok": true,
+      "detail": "User 0xa0d2855E4ffC15F9F320740C65be3dCf2D883633 is not authorized to decrypt handle 0x04816809702cc11ca724a2a346bdb3a557e2e867f3ff00000000000000610500!\nVersion:"
+    }
+  ],
+  "sender": "0x42458279f404091a863Eaa280550B317dD66c9B8",
+  "receiver": "0xDf510cde7549c587342bA11C0ebbF478F89EE546",
+  "designer": "0xa0d2855E4ffC15F9F320740C65be3dCf2D883633",
+  "editor": "0xCa1838dAc3b96C283Bc8C6b3d27E3eA8D39a48e0",
+  "dev": "0x3b457036269249ea951badd369d25Fbf8F1f9752",
+  "ghost": "0x1AA5Eb9d24a76DE5DC9E8e3307B97373884b2249",
+  "finishedAt": "2026-12-19T12:30:19.847Z",
+  "totalGasCostTbnb": "0.0005210689",
+  "deployerBalanceAfter": "0.0748433022"
+}

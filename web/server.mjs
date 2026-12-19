@@ -128,13 +128,16 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  // Static files with cross-origin isolation for the FHE WASM runtime.
+  // No COEP header: Privy's embedded wallet iframe (auth.privy.io) sends
+  // no CORP/COEP of its own, so COEP require-corp or credentialless blocks
+  // it and email wallet creation fails. The FHE SDK degrades to
+  // single-threaded WASM without cross-origin isolation, which works.
+  // COOP allow-popups keeps the Google OAuth popup working.
   let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
   if (path === "/" || path === "\\") path = "/index.html";
   const file = join(root, path);
   const headers = {
-    "Cross-Origin-Opener-Policy": "same-origin",
-    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   };
   try {
     const body = await readFile(file);

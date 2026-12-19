@@ -23,7 +23,7 @@ export const CONFIG = {
   faucetUrl: "https://www.bnbchain.org/en/testnet-faucet",
   // Public Privy App ID, baked in at build time. Empty means Privy login
   // is off and the app falls back to direct MetaMask connect.
-  privyAppId: import.meta.env.VITE_PRIVY_APP_ID || "",
+  privyAppId: import.meta.env?.VITE_PRIVY_APP_ID || "",
 };
 
 export const txUrl = (hash) => `${CONFIG.explorerUrl}/tx/${hash}`;

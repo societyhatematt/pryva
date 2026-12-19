@@ -352,15 +352,19 @@ dispenser holds a small testnet-only balance, so the worst case is
 the faucet runs dry. Testnet only, tBNB has no value. When it is
 empty, use the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet).
 
-The FHE WASM runtime works best with cross-origin isolation, so set
-these response headers on the host if it allows (`vite.config.js`
-sets them for dev and preview, `web/server.mjs` sets them in
-production):
+Do not set a Cross-Origin-Embedder-Policy header. Privy's embedded
+wallet iframe (auth.privy.io) sends no CORP or COEP of its own, so
+COEP require-corp or credentialless blocks it and email wallet
+creation fails with "Failed to connect to your wallet". The FHE WASM
+runtime degrades to single-threaded without cross-origin isolation,
+which works. The only isolation header Pryva sets is:
 
 ```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
+Cross-Origin-Opener-Policy: same-origin-allow-popups
 ```
+
+`vite.config.js` sets it for dev and preview, `web/server.mjs` sets
+it in production. Allow-popups keeps the Google OAuth popup working.
 
 The public BSC testnet RPC is slow between transactions. For a demo,
 put a dedicated RPC endpoint in `web/src/config.js`. Gas is sponsored

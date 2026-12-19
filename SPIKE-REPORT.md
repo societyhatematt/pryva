@@ -1,4 +1,15 @@
-# Pryva contract spike report — 2026-12-19
+# Pryva contract spike report, 2026-12-19
+
+> Status update, 2026-12-19: this report is the original research and
+> feasibility record. Pryva has since been deployed and proven end to
+> end on BSC testnet. Where this report conflicts with README.md, the
+> README wins. In particular: PryvaPay is live at
+> 0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac, the browser wallet flow
+> has been run against the live site, gas is sponsored through the
+> in-app tBNB faucet, and email sign up runs on Privy underneath.
+> Income proof today is an exact lifetime snapshot shared with one
+> chosen verifier, not a threshold proof. Sender addresses, handles
+> and timing stay public.
 
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Matthew registered on HackQuest 2026-12-19. Submission deadline 2027-01-15.
@@ -20,11 +31,11 @@ official faucet needs a human claim (see Blockers).
   `https://data-seed-prebsc-1-s1.bnbchain.org:8545`). Verified live from this
   machine: chainId 97, block 149,380,369 at check time. Public RPC is slow;
   use a dedicated endpoint for the demo if it lags.
-- **Faucet:** https://www.bnbchain.org/en/testnet-faucet — up to 0.3 tBNB/day.
+- **Faucet:** https://www.bnbchain.org/en/testnet-faucet, up to 0.3 tBNB/day.
   Sources checked say the receiving wallet may need 0.002 BNB on BSC mainnet
   and a CAPTCHA, so it cannot be claimed programmatically from here.
 - **Solidity library:** `@fhevm/solidity` **0.14.9** (exists on npm but is not
-  the `latest` tag, which is 0.13.4 — pin 0.14.9 explicitly).
+  the `latest` tag, which is 0.13.4, pin 0.14.9 explicitly).
   `import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol"`,
   contract inherits `ZamaBscConfig` from `@fhevm/solidity/config/ZamaConfig.sol`
   (confirmed in the installed package; docs list `ZamaBscConfig` for BNB Chain
@@ -52,28 +63,28 @@ official faucet needs a human claim (see Blockers).
 - **Tooling:** Hardhat template + `@fhevm/hardhat-plugin-v3` 0.14.2 and
   Foundry template + `@fhevm/forge` exist. This spike compiles with solc-js
   directly (fewer moving parts); Hardhat 3.25 is what shipped competitors use.
-- **Workshop:** Zama hands-on workshop 2026-12-22 11:00 CET — worth attending.
+- **Workshop:** Zama hands-on workshop 2026-12-22 11:00 CET, worth attending.
 
 ## Contract design (`contracts/PryvaPay.sol`)
 
 Settlement is real: `confidentialTransferFrom` on cUSDCMock (sender first
 calls `setOperator(pryvaPay, until)`), and the *actual transferred* encrypted
-amount is what gets recorded — no plaintext amount anywhere, events carry
+amount is what gets recorded, no plaintext amount anywhere, events carry
 only ids, addresses, handle hash and memo hash.
 
-- `registerHandle(handle)` — first-come claim (spike). Production needs proof
+- `registerHandle(handle)`, first-come claim (spike). Production needs proof
   of social-account control (signed claim code posted from the account).
-- `payHandle(handle, externalEuint64, inputProof, memoHash)` — registered
+- `payHandle(handle, externalEuint64, inputProof, memoHash)`, registered
   handle: funds go straight to receiver. Unregistered: escrow in contract
   under the handle hash until claimed. Payslip ACL: sender + receiver only.
-- `runPayroll(handles[], amounts[], oneInputProof, memoHash)` — batch ≤10,
+- `runPayroll(handles[], amounts[], oneInputProof, memoHash)`, batch ≤10,
   encrypted run total decryptable by employer only.
-- `claimPending()` — new registrant pulls escrowed funds, still encrypted.
-- `grantPaymentDisclosure(id, auditor)` — reveal one payslip to one auditor;
+- `claimPending()`, new registrant pulls escrowed funds, still encrypted.
+- `grantPaymentDisclosure(id, auditor)`, reveal one payslip to one auditor;
   per-handle ACL means nothing else leaks.
-- `grantIncomeProof(auditor)` — snapshot handle of lifetime earnings;
+- `grantIncomeProof(auditor)`, snapshot handle of lifetime earnings;
   future earnings stay private.
-- `grantRunAudit(runId, auditor)` — auditor sees run total, not salaries.
+- `grantRunAudit(runId, auditor)`, auditor sees run total, not salaries.
 
 Known design gaps to close next: handle-claim proof, refund/expiry for
 never-claimed escrow, threshold income proof ("over $1,000" as ebool +
@@ -81,7 +92,7 @@ public decryption), tests with `@fhevm/forge` cleartext stack or Hardhat plugin.
 
 ## Compile result
 
-`npm run compile` — **success, no warnings** after cleanup.
+`npm run compile`, **success, no warnings** after cleanup.
 solc 0.8.27, optimizer 200, cancun. Bytecode 6,828 bytes, deployed 6,059 bytes
 (well under the 24KB limit). Deps: `@fhevm/solidity` 0.14.9,
 `@openzeppelin/confidential-contracts` 0.5.3 (IERC7984), ethers 6.
@@ -97,10 +108,10 @@ Note: `npm install` needs `--legacy-peer-deps` (peer conflict in the tree).
 
 ## Blockers
 
-1. **tBNB for deployer** — Matthew claims faucet to the address above
+1. **tBNB for deployer**, Matthew claims faucet to the address above
    (or sends tBNB from a wallet that already has some). One claim (0.3)
    covers deploy + many test txs.
-2. **cUSDCMock funding for demo wallets** — wrap USDCMock (faucet/mint path
+2. **cUSDCMock funding for demo wallets**, wrap USDCMock (faucet/mint path
    to confirm on the mock) so sender wallets hold confidential balance.
 3. **Handle-claim proof** design decision (X post code vs signed link).
 4. Frontend wiring: wallet connect (BSC testnet), `@fhevm/sdk` encrypt/decrypt,
@@ -138,7 +149,7 @@ Matthew claimed 0.1 tBNB to deployer. PryvaPay deployed to BSC testnet:
 0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac
 Explorer: https://testnet.bscscan.com/address/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac
 
-## E2E test — 2026-12-19 (BSC testnet, real FHE) ✅ ALL CHECKS PASS
+## E2E test, 2026-12-19 (BSC testnet, real FHE) ✅ ALL CHECKS PASS
 
 Script: `scripts/e2e.mjs` (`npm run e2e`), raw results in `e2e-results.json`.
 PryvaPay `0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac`. Gas price 0.1 gwei.
@@ -151,7 +162,7 @@ in test wallets). Deployer after: 0.07484 tBNB. Total gas burned in E2E run:
 
 Proven loop (amounts are test cUSDCMock, 6dp):
 1. Handles registered: @mattdreams, @pryva-designer, @pryva-editor, @pryva-dev.
-2. USDCMock has public `mint(address,uint256)` — minted 2,000, approved,
+2. USDCMock has public `mint(address,uint256)`, minted 2,000, approved,
    wrapped to cUSDCMock (rate 1). Sender confidential balance decrypted >=2,000.
 3. `setOperator(PryvaPay)` then `payHandle("mattdreams", enc(250))` paymentId 0.
    Receiver decrypted payslip = 250, confidential balance = 250,
@@ -180,7 +191,7 @@ SDK lessons (important for frontend):
   `initFhevmRuntime()`; `singleThread:true` hangs WASM encryption (>240s).
 - Chain 97 has no KMSGeneration contract: client creation throws unless
   `options.keyVerification = { chain: sepolia, client: <Sepolia provider> }`
-  is passed — FHE key/CRS are verified against Sepolia. Frontend needs a
+  is passed, FHE key/CRS are verified against Sepolia. Frontend needs a
   Sepolia read RPC too (publicnode worked).
 - Encrypt flow: `encryptValues({values:[{type:"uint64",value}], contractAddress,
   userAddress})` -> `{encryptedValues, inputProof}`; ~10-30s incl. key fetch +

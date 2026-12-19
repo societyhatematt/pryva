@@ -27,6 +27,32 @@ product. **Start paying privately** opens a separate pay page (`#/pay`)
 wired to the live contract. Without a wallet, the pay page runs in a
 clearly labelled demo mode and sends nothing.
 
+## Try it as a judge
+
+1. Open https://pryva-production.up.railway.app/#/pay
+2. Sign up with email or Google (Privy is underneath, it creates your
+   wallet) or connect MetaMask. Gas is sponsored: a new wallet with no
+   tBNB automatically claims 0.005 tBNB from the in-app faucet.
+3. Claim a handle.
+4. Mint and wrap test USDC, then approve Pryva as operator.
+5. Pay a handle, for example `@mattdreams`. The amount is encrypted in
+   your browser. Open the transaction on BscScan and confirm no amount
+   is visible.
+6. Reveal the payslip as the receiver, then try revealing someone
+   else's payment ID. It refuses.
+7. Run payroll for two or three handles in one transaction and reveal
+   only your own salary and the employer run total.
+
+## Screenshots
+
+![Pryva landing page](docs/screenshots/landing.png)
+
+![Pryva pay page](docs/screenshots/pay-page.png)
+
+![Receiver reveals a payslip amount of 10.0 cUSDC test](docs/screenshots/payslip-revealed.png)
+
+<img src="docs/screenshots/mobile-landing.png" alt="Pryva landing page on mobile" width="360" />
+
 ## Live on BSC testnet
 
 Deployed on 19 December 2026 on BNB Smart Chain testnet, chain ID 97,
@@ -38,6 +64,9 @@ from deployer `0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332`.
 | cUSDCMock (ERC-7984 settlement token) | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 | USDCMock (wrap underlying) | [`0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`](https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC) |
 | Deployer | [`0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332`](https://testnet.bscscan.com/address/0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332) |
+
+PryvaPay source is verified on Sourcify (creation and runtime match,
+solc 0.8.27): https://sourcify.dev/server/v2/contract/97/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac
 
 cUSDCMock and USDCMock are Zama's official mocks on BSC testnet. There
 is no official cUSDT mock on BSC testnet, so settlement uses cUSDCMock
@@ -53,10 +82,11 @@ list, including registration, mint, wrap and approval transactions, is in
 
 | Step | Result | Transaction |
 | --- | --- | --- |
-| Pay `@mattdreams` 250, sealed | Receiver decrypted payslip, balance and lifetime earnings: 250 each. An outsider's decrypt was rejected as not authorized. | [`0xc0b2ea53…eedb0`](https://testnet.bscscan.com/tx/0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0) |
-| Pay unclaimed `@pryva-ghost` 75, sealed | Funds escrowed in PryvaPay under the handle hash. | [`0x0296ef9b…39d`](https://testnet.bscscan.com/tx/0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d) |
-| `@pryva-ghost` registers and claims | `claimPending()` paid out the escrow; balance decrypted to 75. | [`0xecadbd6f…485`](https://testnet.bscscan.com/tx/0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485) |
-| Payroll: designer 300, editor 200, dev 450 | One transaction, one input proof. Each employee decrypted only their own salary. The employer decrypted the run total: 950. A coworker decrypting another salary was rejected. | [`0x009d7f3d…013`](https://testnet.bscscan.com/tx/0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013) |
+| Pay `@mattdreams` 250, sealed | Receiver decrypted payslip, balance and lifetime earnings: 250 each. An outsider's decrypt was rejected as not authorized. | [`0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0`](https://testnet.bscscan.com/tx/0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0) |
+| Pay unclaimed `@pryva-ghost` 75, sealed | Funds escrowed in PryvaPay under the handle hash. | [`0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d`](https://testnet.bscscan.com/tx/0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d) |
+| `@pryva-ghost` registers and claims | `claimPending()` paid out the escrow; balance decrypted to 75. | [`0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485`](https://testnet.bscscan.com/tx/0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485) |
+| Payroll: designer 300, editor 200, dev 450 | One transaction, one input proof. Each employee decrypted only their own salary. The employer decrypted the run total: 950. A coworker decrypting another salary was rejected. | [`0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013`](https://testnet.bscscan.com/tx/0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013) |
+| Browser wallet payment to `@mattdreams`, 10 sealed | Paid from the live pay page in headless Chromium with an injected EIP-1193 wallet on 2026-12-19. Receiver revealed the payslip as 10.0 cUSDC test and revealed the confidential balance. Zero console errors. | [`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99) |
 
 Total gas burned across the end-to-end run: 0.000521 tBNB.
 
@@ -349,6 +379,8 @@ web/src/fhe.js           @fhevm/sdk encryption and decryption wrapper
 web/src/config.js        Addresses and RPC in one place
 web/src/abi.js           Contract ABIs
 assets/pryva-logo.jpg    Logo
+docs/screenshots/        README screenshots
+LICENSE                  MIT
 ```
 
 ## Known limitations
@@ -367,11 +399,14 @@ assets/pryva-logo.jpg    Logo
 - **Mock settlement token.** Settlement uses Zama's cUSDCMock because no
   official cUSDT mock exists on BSC testnet. Amounts are test tokens
   with no value.
-- **Browser click-through needs a real pass.** The contract loop is
-  proven end to end in Node against the live chain, and the pay page
-  code mirrors it. A full MetaMask signing pass in a real browser,
-  including WASM encryption and permit signing, is still to be done
-  before demo day.
+- **Browser click-through done, Privy reveal still to confirm.** The
+  full wallet flow was run in headless Chromium against the live site
+  on 2026-12-19: connect, claim handle, mint and wrap, set operator,
+  pay `@mattdreams` 10 sealed
+  ([`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c0c842ac99)),
+  reveal payslip as 10.0 cUSDC test, reveal balance, zero console
+  errors. Email sign up through Privy is live; a reveal signed by a
+  Privy embedded wallet still needs one confirmation pass.
 - **Slow public RPC and slow encryption.** The public BSC testnet RPC
   lags between transactions, and each encryption takes roughly 10–30
   seconds. Both are survivable in a demo and neither is hidden in the

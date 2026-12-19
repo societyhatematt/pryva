@@ -107,21 +107,27 @@ function refreshButtons() {
 /* ---------------- wallet ---------------- */
 
 async function ensureChain() {
+  const switchChain = () => window.ethereum.request({
+    method: "wallet_switchEthereumChain",
+    params: [{ chainId: CONFIG.chainIdHex }],
+  });
   try {
-    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.chainIdHex }] });
+    await switchChain();
   } catch (e) {
-    if (e.code === 4902) {
-      await window.ethereum.request({
-        method: "wallet_addEthereumChain",
-        params: [{
-          chainId: CONFIG.chainIdHex,
-          chainName: CONFIG.chainName,
-          nativeCurrency: CONFIG.nativeCurrency,
-          rpcUrls: [CONFIG.rpcUrl],
-          blockExplorerUrls: [CONFIG.explorerUrl],
-        }],
-      });
-    } else throw e;
+    const msg = String(e?.message || e || "");
+    const notAdded = e?.code === 4902 || /unrecognized chain|not added|unknown chain|chain.*not.*found/i.test(msg);
+    if (!notAdded) throw e;
+    await window.ethereum.request({
+      method: "wallet_addEthereumChain",
+      params: [{
+        chainId: CONFIG.chainIdHex,
+        chainName: CONFIG.chainName,
+        nativeCurrency: CONFIG.nativeCurrency,
+        rpcUrls: [CONFIG.rpcUrl],
+        blockExplorerUrls: [CONFIG.explorerUrl],
+      }],
+    });
+    await switchChain();
   }
 }
 

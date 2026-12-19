@@ -429,14 +429,16 @@ LICENSE                  MIT
 - **Mock settlement token.** Settlement uses Zama's cUSDCMock because no
   official cUSDT mock exists on BSC testnet. Amounts are test tokens
   with no value.
-- **Browser click-through done, Privy reveal still to confirm.** The
+- **Browser and Privy click-throughs done.** The
   full wallet flow was run in headless Chromium against the live site
   on 2026-12-19: connect, claim handle, mint and wrap, set operator,
   pay `@mattdreams` 10 sealed
   ([`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c0c842ac99)),
   reveal payslip as 10.0 cUSDC test, reveal balance, zero console
-  errors. Email sign up through Privy is live; a reveal signed by a
-  Privy embedded wallet still needs one confirmation pass.
+  errors. Email sign up through Privy is confirmed end to end on
+  2026-12-19: sign up, embedded wallet created, gas sponsored, mint
+  2,000 test USDC, wrap, approve Pryva, pay `@mattdreams` 500 sealed
+  and confirmed onchain.
 - **Slow public RPC and slow encryption.** The public BSC testnet RPC
   lags between transactions, and each encryption takes roughly 10–30
   seconds. Both are survivable in a demo and neither is hidden in the

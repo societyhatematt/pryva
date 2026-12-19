@@ -298,47 +298,20 @@
         <button class="btn btn-lime" id="btn-faucet">Claim 0.005 tBNB</button>
       </div>
 
-      <ol class="steps" id="steps">
-        <li data-step="connect"><span>1</span>Connect wallet</li>
-        <li data-step="handle"><span>2</span>Claim your handle</li>
-        <li data-step="fund"><span>3</span>Get test cUSDC</li>
-        <li data-step="operator"><span>4</span>Approve Pryva</li>
-        <li data-step="pay"><span>5</span>Pay privately</li>
-      </ol>
+      <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
+        <button class="app-tab active" id="tab-btn-pay" role="tab" aria-selected="true" aria-controls="panel-pay" data-app-tab="pay">Pay</button>
+        <button class="app-tab" id="tab-btn-payroll" role="tab" aria-selected="false" aria-controls="panel-payroll" data-app-tab="payroll" tabindex="-1">Payroll</button>
+        <button class="app-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="panel-history" data-app-tab="history" tabindex="-1">History</button>
+        <button class="app-tab" id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="panel-proof" data-app-tab="proof" tabindex="-1">Proof</button>
+        <button class="app-tab" id="tab-btn-setup" role="tab" aria-selected="false" aria-controls="panel-setup" data-app-tab="setup" tabindex="-1">Setup</button>
+      </nav>
+      <div class="tx-status" id="tx-status" role="status" aria-live="polite" hidden></div>
 
-      <div class="app-grid">
-        <section class="card app-card" id="card-handle">
-          <h2>Your handle</h2>
-          <p>People pay you by this name. First come, first served on testnet.</p>
-          <label>Handle
-            <div class="handle-input"><span>@</span><input id="input-handle" type="text" placeholder="yourhandle" autocomplete="off" /></div>
-          </label>
-          <p class="field-note" id="handle-status"></p>
-          <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
-          <button class="btn btn-outline btn-block" id="btn-claim" disabled>Claim escrowed payments</button>
-          <p class="fine">Paid before you joined? Claim pulls escrowed funds to your wallet, still encrypted.</p>
-          <label>Escrow payment ID to refund
-            <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
-          </label>
-          <button class="btn btn-ghost btn-block" id="btn-refund" disabled>Refund unclaimed escrow after 30 days</button>
-          <p class="fine">Senders can reclaim a payment if the handle is still unclaimed after 30 days. The amount stays encrypted.</p>
-        </section>
-
-        <section class="card app-card" id="card-fund">
-          <h2>Test money</h2>
-          <p>Mint test USDC and wrap it into confidential cUSDC. Your balance becomes ciphertext.</p>
-          <label>Amount (test USDC)
-            <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
-          </label>
-          <button class="btn btn-lime btn-block" id="btn-fund" disabled>Mint + wrap</button>
-          <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
-          <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
-        </section>
-
-        <section class="card app-card app-card-wide" id="card-pay">
-          <h2>Pay @handle</h2>
+      <div class="app-panel" id="panel-pay" role="tabpanel" aria-labelledby="tab-btn-pay" data-app-panel="pay">
+        <section class="card app-card" id="card-pay">
+          <h2>Pay by handle</h2>
           <div class="form-row">
-            <label>Pay
+            <label>Handle
               <div class="handle-input"><span>@</span><input id="input-pay-handle" type="text" placeholder="mattdreams" autocomplete="off" /></div>
             </label>
             <label>Amount (cUSDC)
@@ -356,11 +329,13 @@
           </label>
           <p class="field-note" id="pay-target-status"></p>
           <button class="btn btn-lime btn-block btn-lg" id="btn-pay" disabled>Encrypt + send privately</button>
-          <p class="fine">Encryption takes about 10–30 seconds. That's the FHE key fetch and proof, normal, not stuck.</p>
+          <p class="fine">Encryption takes about 10 to 30 seconds. That is the FHE key fetch and proof, normal, not stuck.</p>
           <div class="result" id="pay-result" hidden></div>
         </section>
+      </div>
 
-        <section class="card app-card app-card-wide" id="card-payroll">
+      <div class="app-panel" id="panel-payroll" role="tabpanel" aria-labelledby="tab-btn-payroll" data-app-panel="payroll" hidden>
+        <section class="card app-card" id="card-payroll">
           <h2>Team payroll</h2>
           <p>One transaction, every salary sealed. Employees see only their own payslip.</p>
           <div id="payroll-rows"></div>
@@ -372,6 +347,31 @@
           <div class="result" id="payroll-result" hidden></div>
         </section>
 
+        <section class="card app-card" id="card-run-total">
+          <h2>Payroll run total</h2>
+          <p>Reveal the total of a run, or share it with an auditor. Individual salaries stay sealed either way.</p>
+          <label>Payroll run ID
+            <input id="input-run-id" type="number" min="1" step="1" placeholder="1" />
+          </label>
+          <button class="btn btn-outline btn-block" id="btn-reveal-run" disabled>Reveal run total</button>
+          <div class="result" id="run-result" hidden></div>
+          <label>Auditor address
+            <input id="input-run-auditor" type="text" placeholder="0x…" autocomplete="off" />
+          </label>
+          <label>Payroll run ID to share
+            <input id="input-audit-run-id" type="number" min="1" step="1" placeholder="1" />
+          </label>
+          <button class="btn btn-outline btn-block" id="btn-share-run" disabled>Share run total with auditor</button>
+          <div class="result" id="run-auditor-result" hidden></div>
+        </section>
+      </div>
+
+      <div class="app-panel" id="panel-history" role="tabpanel" aria-labelledby="tab-btn-history" data-app-panel="history" hidden>
+        <section class="card history-card">
+          <h2>History</h2>
+          <div id="history-list"></div>
+        </section>
+
         <section class="card app-card" id="card-reveal">
           <h2>Reveal a payslip</h2>
           <p>Only sender and receiver can open a payslip. Try someone else's, it will refuse.</p>
@@ -380,13 +380,16 @@
           </label>
           <button class="btn btn-lime btn-block" id="btn-reveal-payslip" disabled>Reveal amount</button>
           <div class="result" id="payslip-result" hidden></div>
-          <label>Payroll run ID (employer total)
-            <input id="input-run-id" type="number" min="1" step="1" placeholder="1" />
-          </label>
-          <button class="btn btn-outline btn-block" id="btn-reveal-run" disabled>Reveal run total</button>
-          <div class="result" id="run-result" hidden></div>
         </section>
 
+        <section class="card app-card" id="card-claim">
+          <h2>Claim escrowed payments</h2>
+          <p>Paid before you joined? Claim pulls escrowed funds to your wallet, still encrypted.</p>
+          <button class="btn btn-lime btn-block" id="btn-claim" disabled>Claim escrowed payments</button>
+        </section>
+      </div>
+
+      <div class="app-panel" id="panel-proof" role="tabpanel" aria-labelledby="tab-btn-proof" data-app-panel="proof" hidden>
         <section class="card app-card" id="card-proof">
           <h2>Threshold income proof</h2>
           <p>Prove you earned at least a threshold. The verifier decrypts only true or false, never your exact total. You can also share an exact snapshot if you choose.</p>
@@ -406,9 +409,9 @@
           <div class="result" id="proof-result" hidden></div>
         </section>
 
-        <section class="card app-card app-card-wide" id="card-auditor">
+        <section class="card app-card" id="card-auditor">
           <h2>Auditor access</h2>
-          <p>Share exactly one thing with one auditor. A payslip grant opens only that payment. A run grant opens only the payroll total, never individual salaries.</p>
+          <p>Share exactly one payslip with one auditor. The grant opens only that payment, nothing else.</p>
           <div class="form-row">
             <label>Auditor address
               <input id="input-disclosure-auditor" type="text" placeholder="0x…" autocomplete="off" />
@@ -418,21 +421,68 @@
             </label>
           </div>
           <button class="btn btn-lime btn-block" id="btn-share-payslip" disabled>Share this payslip with auditor</button>
-          <div class="form-row">
-            <label>Payroll run ID
-              <input id="input-audit-run-id" type="number" min="1" step="1" placeholder="1" />
-            </label>
-          </div>
-          <button class="btn btn-outline btn-block" id="btn-share-run" disabled>Share run total with auditor</button>
           <div class="result" id="auditor-result" hidden></div>
         </section>
       </div>
 
-      <section class="card activity">
-        <h2>Activity</h2>
-        <ul id="activity-log"><li class="fine">Nothing yet. Connect a wallet to begin.</li></ul>
-      </section>
+      <div class="app-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-btn-setup" data-app-panel="setup" hidden>
+        <ol class="steps" id="steps">
+          <li data-step="connect"><span>1</span>Connect wallet</li>
+          <li data-step="handle"><span>2</span>Claim your handle</li>
+          <li data-step="fund"><span>3</span>Get test cUSDC</li>
+          <li data-step="operator"><span>4</span>Approve Pryva</li>
+          <li data-step="pay"><span>5</span>Pay privately</li>
+        </ol>
+
+        <section class="card app-card" id="card-handle">
+          <h2>Your handle</h2>
+          <p>People pay you by this name. First come, first served on testnet.</p>
+          <label>Handle
+            <div class="handle-input"><span>@</span><input id="input-handle" type="text" placeholder="yourhandle" autocomplete="off" /></div>
+          </label>
+          <p class="field-note" id="handle-status"></p>
+          <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
+          <label>Escrow payment ID to refund
+            <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
+          </label>
+          <button class="btn btn-ghost btn-block" id="btn-refund" disabled>Refund unclaimed escrow after 30 days</button>
+          <p class="fine">Senders can reclaim a payment if the handle is still unclaimed after 30 days. The amount stays encrypted.</p>
+        </section>
+
+        <section class="card app-card" id="card-fund">
+          <h2>Test money</h2>
+          <p>Mint test USDC and wrap it into confidential cUSDC. Your balance becomes ciphertext.</p>
+          <label>Amount (test USDC)
+            <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
+          </label>
+          <button class="btn btn-lime btn-block" id="btn-fund" disabled>Mint + wrap</button>
+          <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
+          <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
+        </section>
+      </div>
     </main>
+  </div>
+
+  <div class="sheet-backdrop" id="tx-sheet-backdrop" hidden>
+    <div class="tx-sheet" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
+      <button class="sheet-close" id="tx-sheet-close" aria-label="Close transaction details">×</button>
+      <div class="tx-sheet-icon" id="tx-sheet-icon"></div>
+      <h2 id="tx-sheet-title">Transaction</h2>
+      <p class="fine" id="tx-sheet-date"></p>
+      <div class="tx-amount-card">
+        <small>Amount</small>
+        <strong id="tx-sheet-amount">•••• cUSDC</strong>
+        <span class="tx-status-pill" id="tx-sheet-status">Confirmed</span>
+      </div>
+      <dl class="tx-details">
+        <div id="tx-sheet-to-row"><dt id="tx-sheet-to-label">To</dt><dd id="tx-sheet-to"></dd></div>
+        <div><dt>Network</dt><dd>BSC testnet</dd></div>
+        <div id="tx-sheet-payment-row" hidden><dt>Payment ID</dt><dd id="tx-sheet-payment"></dd></div>
+        <div id="tx-sheet-hash-row"><dt>Hash</dt><dd class="tx-hash-cell"><code id="tx-sheet-hash"></code>
+          <button class="icon-btn" id="tx-sheet-copy" type="button">Copy</button>
+          <a class="icon-btn" id="tx-sheet-explorer" target="_blank" rel="noreferrer">BscScan ↗</a></dd></div>
+      </dl>
+    </div>
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>

@@ -26,6 +26,14 @@ const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const memoHash = (note) => ethers.keccak256(ethers.toUtf8Bytes(note || "pryva payment"));
 
+function setTxStatus(text, isError = false) {
+  const el = $("tx-status");
+  if (!el) return;
+  el.hidden = !text;
+  el.textContent = text || "";
+  el.classList.toggle("error", isError);
+}
+
 function toast(msg, isError = false) {
   const el = $("toast");
   el.textContent = msg;
@@ -35,12 +43,170 @@ function toast(msg, isError = false) {
 }
 
 function logActivity(html, isError = false) {
-  const ul = $("activity-log");
-  if (ul.querySelector(".fine")) ul.innerHTML = "";
-  const li = document.createElement("li");
-  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  li.innerHTML = `<time>${time}</time><span class="${isError ? "err" : ""}">${html}</span>`;
-  ul.prepend(li);
+  // Progress and info go to the status line. Only real transactions
+  // become history rows, via sendTx and the faucet claim.
+  setTxStatus(html.replace(/<[^>]*>/g, ""), isError);
+}
+
+/* ---------------- wallet history ----------------
+   One row per transaction. Sent and confirmed update the same row.
+   Persisted per wallet address in localStorage. Progress messages
+   (encrypting, connected) go to the status line, never to history. */
+
+let historyEntries = [];
+let historyAccount = null;
+
+const HISTORY_ICONS = {
+  pay: "↑", receive: "↓", payroll: "☰", mint: "+", wrap: "◈",
+  approve: "✓", claim: "↓", proof: "⛨", handle: "@", refund: "↩", tx: "•",
+};
+
+function historyKey(addr) { return `pryva-history:${addr.toLowerCase()}`; }
+
+function loadHistory(addr) {
+  historyAccount = addr || null;
+  try {
+    historyEntries = addr ? JSON.parse(localStorage.getItem(historyKey(addr)) || "[]") : [];
+    if (!Array.isArray(historyEntries)) historyEntries = [];
+  } catch { historyEntries = []; }
+  renderHistory();
+}
+
+function saveHistory() {
+  if (!historyAccount) return;
+  try {
+    localStorage.setItem(historyKey(historyAccount), JSON.stringify(historyEntries.slice(0, 100)));
+    localStorage.setItem("pryva-history-last", historyAccount);
+  } catch { /* storage full or blocked, history stays in memory */ }
+}
+
+function upsertHistory(entry) {
+  const key = entry.hash || entry.id;
+  const i = historyEntries.findIndex((e) => (e.hash || e.id) === key);
+  if (i >= 0) historyEntries[i] = { ...historyEntries[i], ...entry };
+  else historyEntries.unshift(entry);
+  historyEntries.sort((a, b) => b.ts - a.ts);
+  saveHistory();
+  renderHistory();
+  return historyEntries.find((e) => (e.hash || e.id) === key);
+}
+
+function addHistoryFor(addr, entry) {
+  // Faucet claims can happen before connecting: store under the
+  // receiving address without switching the visible history.
+  if (!addr || (historyAccount && addr.toLowerCase() === historyAccount.toLowerCase())) {
+    if (!historyAccount && addr) loadHistory(addr);
+    return upsertHistory(entry);
+  }
+  try {
+    const list = JSON.parse(localStorage.getItem(historyKey(addr)) || "[]");
+    if (!list.some((e) => e.hash && e.hash === entry.hash)) list.unshift(entry);
+    localStorage.setItem(historyKey(addr), JSON.stringify(list.slice(0, 100)));
+  } catch { /* ignore */ }
+  return entry;
+}
+
+function dayLabel(ts) {
+  const d = new Date(ts);
+  const today = new Date();
+  const yesterday = new Date(Date.now() - 86400000);
+  const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (same(d, today)) return "Today";
+  if (same(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+}
+
+function escapeHtml(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderHistory() {
+  const box = $("history-list");
+  if (!box) return;
+  if (!historyEntries.length) {
+    box.innerHTML = `<div class="history-empty">
+      <div class="history-empty-icon">☰</div>
+      <strong>No transactions yet</strong>
+      <p class="fine">Payments, payroll and claims will show here. Amounts stay sealed.</p>
+    </div>`;
+    return;
+  }
+  let html = "";
+  let lastDay = null;
+  for (const e of historyEntries) {
+    const day = dayLabel(e.ts);
+    if (day !== lastDay) { html += `<p class="history-day">${escapeHtml(day)}</p>`; lastDay = day; }
+    const time = new Date(e.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const status = e.status === "pending" ? "Pending" : e.status === "failed" ? "Failed" : "Confirmed";
+    const icon = e.kind === "pay" && e.to?.startsWith("@")
+      ? escapeHtml(e.to.slice(1, 2).toUpperCase())
+      : (HISTORY_ICONS[e.kind] || HISTORY_ICONS.tx);
+    html += `<button type="button" class="history-row" data-history-id="${escapeHtml(e.hash || e.id)}">
+      <span class="history-icon kind-${escapeHtml(e.kind || "tx")}">${icon}</span>
+      <span class="history-main">
+        <strong>${escapeHtml(e.title)}</strong>
+        <small>${escapeHtml(e.subtitle || time)} · <span class="status-${e.status}">${status}</span></small>
+      </span>
+      <span class="history-amount">${escapeHtml(e.amountText || "•••• cUSDC")}</span>
+    </button>`;
+  }
+  box.innerHTML = html;
+  box.querySelectorAll("[data-history-id]").forEach((row) =>
+    row.addEventListener("click", () => openTxSheet(row.dataset.historyId)));
+}
+
+let sheetEntry = null;
+function openTxSheet(id) {
+  const e = historyEntries.find((x) => (x.hash || x.id) === id);
+  if (!e) return;
+  sheetEntry = e;
+  $("tx-sheet-icon").textContent = e.kind === "pay" && e.to?.startsWith("@")
+    ? e.to.slice(1, 2).toUpperCase() : (HISTORY_ICONS[e.kind] || HISTORY_ICONS.tx);
+  $("tx-sheet-title").textContent = e.title;
+  $("tx-sheet-date").textContent = new Date(e.ts).toLocaleString([], {
+    month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+  });
+  $("tx-sheet-amount").textContent = e.amountText || "•••• cUSDC (sealed)";
+  const pill = $("tx-sheet-status");
+  pill.textContent = e.status === "pending" ? "Pending" : e.status === "failed" ? "Failed" : "Confirmed";
+  pill.className = `tx-status-pill status-${e.status}`;
+  const party = e.to || e.from;
+  $("tx-sheet-to-row").hidden = !party;
+  if (party) {
+    $("tx-sheet-to-label").textContent = e.from && !e.to ? "From" : "To";
+    $("tx-sheet-to").textContent = party.startsWith("0x") && party.length > 14 ? short(party) : party;
+    $("tx-sheet-to").title = party;
+  }
+  $("tx-sheet-payment-row").hidden = e.paymentId === undefined || e.paymentId === null;
+  if (e.paymentId !== undefined && e.paymentId !== null) $("tx-sheet-payment").textContent = e.paymentId;
+  $("tx-sheet-hash-row").hidden = !e.hash;
+  if (e.hash) {
+    $("tx-sheet-hash").textContent = short(e.hash);
+    $("tx-sheet-hash").title = e.hash;
+    $("tx-sheet-explorer").href = txUrl(e.hash);
+  }
+  $("tx-sheet-backdrop").hidden = false;
+  $("tx-sheet-close").focus();
+}
+
+function closeTxSheet() {
+  $("tx-sheet-backdrop").hidden = true;
+  sheetEntry = null;
+}
+
+function initHistory() {
+  const last = localStorage.getItem("pryva-history-last");
+  loadHistory(account || last);
+  $("tx-sheet-close").addEventListener("click", closeTxSheet);
+  $("tx-sheet-backdrop").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeTxSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("tx-sheet-backdrop").hidden) closeTxSheet();
+  });
+  $("tx-sheet-copy").addEventListener("click", async () => {
+    if (sheetEntry?.hash) { await navigator.clipboard.writeText(sheetEntry.hash); toast("Hash copied"); }
+  });
 }
 
 function friendlyError(e) {
@@ -68,6 +234,7 @@ async function run(btn, label, fn) {
   const tick = () => {
     const s = Math.floor((Date.now() - start) / 1000);
     btn.innerHTML = `<span class="spinner"></span> ${label}${s >= 3 ? ` · ${s}s` : ""}`;
+    setTxStatus(`${label}${s >= 3 ? ` · ${s}s` : ""}…`);
   };
   tick();
   const timer = setInterval(tick, 1000);
@@ -88,13 +255,37 @@ async function run(btn, label, fn) {
   }
 }
 
-async function sendTx(label, txPromise) {
-  const tx = await txPromise;
-  logActivity(`${label} sent, <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
-  const receipt = await tx.wait();
-  if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
-  logActivity(`${label} confirmed ✓ <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">BscScan</a>`);
-  return receipt;
+async function sendTx(label, txPromise, meta = {}) {
+  const base = {
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    ts: Date.now(),
+    kind: meta.kind || "tx",
+    title: meta.title || label,
+    amountText: meta.amountText || null,
+    to: meta.to || null,
+    from: meta.from || null,
+    paymentId: meta.paymentId ?? null,
+    status: "pending",
+  };
+  let tx;
+  try {
+    tx = await txPromise;
+  } catch (e) {
+    upsertHistory({ ...base, status: "failed" });
+    throw e;
+  }
+  const entry = upsertHistory({ ...base, hash: tx.hash });
+  setTxStatus(`${base.title} sent, waiting for confirmation…`);
+  try {
+    const receipt = await tx.wait();
+    if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
+    upsertHistory({ ...entry, status: "confirmed" });
+    setTxStatus(`${base.title} confirmed ✓`);
+    return receipt;
+  } catch (e) {
+    upsertHistory({ ...entry, status: "failed" });
+    throw e;
+  }
 }
 
 function setStep(name, done) {
@@ -159,6 +350,7 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   $("wallet-address").title = account;
   $("input-faucet-address").value = account;
   setStep("connect", true);
+  loadHistory(account);
   logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
   toast(source === "privy" ? "Signed in, wallet ready" : "Wallet connected");
   await refreshWallet();
@@ -286,7 +478,7 @@ async function registerHandle() {
   const h = await checkHandle("input-handle", "handle-status");
   if (!h) throw new Error("Enter a valid handle first.");
   const { pryva } = contracts();
-  await sendTx(`Claim @${h}`, pryva.registerHandle(h));
+  await sendTx(`Claim @${h}`, pryva.registerHandle(h), { kind: "handle", title: `Claimed @${h}`, to: `@${h}` });
   localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
   toast(`@${h} is yours`);
   await refreshWallet();
@@ -294,7 +486,7 @@ async function registerHandle() {
 
 async function claimPending() {
   const { pryva } = contracts();
-  await sendTx("Claim escrowed payments", pryva.claimPending());
+  await sendTx("Claim escrowed payments", pryva.claimPending(), { kind: "claim", title: "Claimed escrowed payments" });
   toast("Escrowed payments claimed, reveal your balance");
 }
 
@@ -303,9 +495,9 @@ async function fund() {
   if (amount <= 0n) throw new Error("Enter an amount above zero.");
   const { usdc, cusdc } = contracts();
   const bal = await usdc.balanceOf(account);
-  if (bal < amount) await sendTx(`Mint ${fmt(amount)} test USDC`, usdc.mint(account, amount));
-  await sendTx("Approve wrap", usdc.approve(CONFIG.cUsdc, amount));
-  await sendTx(`Wrap into confidential cUSDC`, cusdc.wrap(account, amount));
+  if (bal < amount) await sendTx(`Mint ${fmt(amount)} test USDC`, usdc.mint(account, amount), { kind: "mint", title: "Minted test USDC", amountText: `+${fmt(amount)} USDC` });
+  await sendTx("Approve wrap", usdc.approve(CONFIG.cUsdc, amount), { kind: "approve", title: "Approved wrap" });
+  await sendTx("Wrap into confidential cUSDC", cusdc.wrap(account, amount), { kind: "wrap", title: "Wrapped to cUSDC", amountText: `${fmt(amount)} cUSDC` });
   setStep("fund", true);
   toast("Confidential balance funded");
   $("wallet-balance").textContent = "••••";
@@ -314,14 +506,14 @@ async function fund() {
 async function approveOperator() {
   const { cusdc } = contracts();
   const until = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
-  await sendTx("Approve Pryva (7 days)", cusdc.setOperator(CONFIG.pryvaPay, until));
+  await sendTx("Approve Pryva (7 days)", cusdc.setOperator(CONFIG.pryvaPay, until), { kind: "approve", title: "Approved Pryva" });
   toast("Pryva approved");
   await refreshWallet();
 }
 
 async function requireOperator() {
   const ok = await cusdcRead.isOperator(account, CONFIG.pryvaPay);
-  if (!ok) throw new Error("Approve Pryva first (step 4) so it can pull your cUSDC.");
+  if (!ok) throw new Error("Approve Pryva first in the Setup tab so it can pull your cUSDC.");
 }
 
 function parsePaymentIds(receipt) {
@@ -351,9 +543,14 @@ async function pay() {
   const receipt = await sendTx(
     `Pay @${handle} (sealed)`,
     pryva.payHandle(handle, enc.encryptedValues[0], enc.inputProof, memoHash($("input-pay-note").value)),
+    { kind: "pay", title: `Paid @${handle}`, amountText: `-${fmt(amount)} cUSDC`, to: `@${handle}` },
   );
   const { ids } = parsePaymentIds(receipt);
   const paymentId = ids[0];
+  if (paymentId !== undefined) {
+    const row = historyEntries.find((e) => e.hash === receipt.hash);
+    if (row) upsertHistory({ ...row, paymentId });
+  }
   setStep("pay", true);
   const box = $("pay-result");
   box.hidden = false;
@@ -395,9 +592,12 @@ async function runPayroll() {
   logActivity(`Encrypting ${handles.length} salaries in your browser…`);
   const enc = await encryptAmounts(readProvider, amounts, account);
   const { pryva } = contracts();
+  const total = amounts.reduce((a, b) => a + b, 0n);
   const receipt = await sendTx(
     `Payroll for ${handles.length} people (sealed)`,
     pryva.runPayroll(handles, enc.encryptedValues, enc.inputProof, memoHash("pryva payroll")),
+    { kind: "payroll", title: `Payroll · ${handles.length} ${handles.length === 1 ? "person" : "people"}`,
+      amountText: `-${fmt(total)} cUSDC`, to: handles.map((h) => `@${h}`).join(", ") },
   );
   const { ids, runId } = parsePaymentIds(receipt);
   const box = $("payroll-result");
@@ -442,7 +642,7 @@ async function grantProof() {
   const auditor = $("input-auditor").value.trim();
   if (!ethers.isAddress(auditor)) throw new Error("Enter a valid auditor address (0x…).");
   const { pryva } = contracts();
-  await sendTx(`Grant income proof to ${short(auditor)}`, pryva.grantIncomeProof(auditor));
+  await sendTx(`Grant income proof to ${short(auditor)}`, pryva.grantIncomeProof(auditor), { kind: "proof", title: "Shared income proof", to: auditor });
   const box = $("proof-result");
   box.hidden = false;
   box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings, nothing else, and not future earnings.`;
@@ -469,7 +669,7 @@ async function sharePayslip() {
   const id = $("input-disclosure-payment-id").value;
   if (id === "") throw new Error("Enter a payment ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Share payment ${id} with ${short(auditor)}`, pryva.grantPaymentDisclosure(BigInt(id), auditor));
+  const receipt = await sendTx(`Share payment ${id} with ${short(auditor)}`, pryva.grantPaymentDisclosure(BigInt(id), auditor), { kind: "proof", title: `Shared payslip ${id}`, to: auditor, paymentId: Number(id) });
   const box = $("auditor-result");
   box.hidden = false;
   box.innerHTML = `<strong>Payslip shared.</strong> ${short(auditor)} can reveal payment ${id} only. No other payment or balance is exposed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
@@ -477,12 +677,12 @@ async function sharePayslip() {
 }
 
 async function shareRunTotal() {
-  const auditor = auditorAddress("input-disclosure-auditor");
+  const auditor = auditorAddress("input-run-auditor");
   const id = $("input-audit-run-id").value;
   if (id === "") throw new Error("Enter a payroll run ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Share run ${id} total with ${short(auditor)}`, pryva.grantRunAudit(BigInt(id), auditor));
-  const box = $("auditor-result");
+  const receipt = await sendTx(`Share run ${id} total with ${short(auditor)}`, pryva.grantRunAudit(BigInt(id), auditor), { kind: "proof", title: `Shared run ${id} total`, to: auditor });
+  const box = $("run-auditor-result");
   box.hidden = false;
   box.innerHTML = `<strong>Run total shared.</strong> ${short(auditor)} can reveal the total for run ${id}. Individual salaries stay sealed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
   toast("Run total shared with auditor");
@@ -496,6 +696,7 @@ async function createThresholdProof() {
   const receipt = await sendTx(
     `Prove earnings of at least ${fmt(threshold)} to ${short(auditor)}`,
     pryva.proveIncomeAtLeast(threshold, auditor),
+    { kind: "proof", title: `Income proof · at least ${fmt(threshold)}`, to: auditor },
   );
   const iface = new ethers.Interface(PRYVA_ABI);
   let proofId = null;
@@ -533,9 +734,9 @@ async function refundEscrow() {
   const id = $("input-refund-id").value;
   if (id === "") throw new Error("Enter an escrow payment ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Refund escrow payment ${id}`, pryva.refundEscrow(BigInt(id)));
+  const receipt = await sendTx(`Refund escrow payment ${id}`, pryva.refundEscrow(BigInt(id)), { kind: "refund", title: `Refunded escrow ${id}`, paymentId: Number(id) });
   toast("Escrow refunded to your confidential balance");
-  logActivity(`Escrow payment ${id} refunded, <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
+  logActivity(`Escrow payment ${id} refunded ✓`);
 }
 
 /* ---------------- faucet ---------------- */
@@ -562,15 +763,71 @@ async function claimFaucet(addressOverride = null, { auto = false } = {}) {
   if (!res.ok) throw new Error(data.error || "Faucet claim failed. Try again.");
   $("faucet-status").innerHTML =
     `Sent 0.005 tBNB to ${short(data.address)}. <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">View tx</a>`;
-  logActivity(`Faucet sent 0.005 tBNB to ${short(data.address)}, <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">view tx</a>`);
+  $("faucet-bar").classList.add("claimed");
+  const faucetHash = (data.explorerUrl || "").match(/0x[0-9a-fA-F]{64}/)?.[0] || null;
+  addHistoryFor(data.address, {
+    id: faucetHash || `faucet-${Date.now()}`, hash: faucetHash, ts: Date.now(),
+    kind: "receive", title: "Received test gas", amountText: "+0.005 tBNB",
+    from: "Pryva faucet", status: "confirmed",
+  });
+  logActivity(`Faucet sent 0.005 tBNB to ${short(data.address)}`);
   toast(auto ? "Gas sponsored, 0.005 tBNB sent" : "0.005 tBNB sent");
   refreshFaucetStatus();
   if (account) refreshWallet();
 }
 
+
+/* ---------------- app tabs ---------------- */
+
+const APP_TABS = ["pay", "payroll", "history", "proof", "setup"];
+
+function tabFromHash() {
+  const m = location.hash.match(/[?&]tab=([a-z]+)/);
+  return m && APP_TABS.includes(m[1]) ? m[1] : null;
+}
+
+function selectTab(name, { focus = false, updateHash = true } = {}) {
+  if (!APP_TABS.includes(name)) name = "pay";
+  for (const tab of APP_TABS) {
+    const btn = $(`tab-btn-${tab}`);
+    const panel = $(`panel-${tab}`);
+    const active = tab === name;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+    btn.tabIndex = active ? 0 : -1;
+    panel.hidden = !active;
+    if (active && focus) btn.focus();
+  }
+  if (updateHash) {
+    const next = name === "pay" ? "#/pay" : `#/pay?tab=${name}`;
+    if (location.hash !== next) history.replaceState(null, "", next);
+  }
+}
+
+function initTabs() {
+  const buttons = APP_TABS.map((t) => $(`tab-btn-${t}`));
+  buttons.forEach((btn, i) => {
+    btn.addEventListener("click", () => selectTab(btn.dataset.appTab));
+    btn.addEventListener("keydown", (e) => {
+      let next = null;
+      if (e.key === "ArrowRight") next = buttons[(i + 1) % buttons.length];
+      else if (e.key === "ArrowLeft") next = buttons[(i - 1 + buttons.length) % buttons.length];
+      else if (e.key === "Home") next = buttons[0];
+      else if (e.key === "End") next = buttons[buttons.length - 1];
+      if (next) { e.preventDefault(); selectTab(next.dataset.appTab, { focus: true }); }
+    });
+  });
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#/pay")) selectTab(tabFromHash() || "pay", { updateHash: false });
+  });
+  selectTab(tabFromHash() || "pay", { updateHash: false });
+}
+
 /* ---------------- init ---------------- */
 
 export function initApp() {
+  initTabs();
+  initHistory();
   const rows = $("payroll-rows");
   rows.append(payrollRow("pryva-designer", "300"), payrollRow("pryva-editor", "200"), payrollRow("pryva-dev", "450"));
   updatePayrollCount();

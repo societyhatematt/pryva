@@ -19,18 +19,20 @@ function jumpToTop() {
   requestAnimationFrame(() => { html.style.scrollBehavior = prev; });
 }
 
+let wasPay = false;
 function route() {
   const isPay = location.hash.startsWith("#/pay");
   landing.hidden = isPay;
   payView.hidden = !isPay;
   if (isPay) {
-    jumpToTop();
+    if (!wasPay) jumpToTop();
     if (!appStarted) { appStarted = true; initApp(); }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
     document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   } else {
     jumpToTop();
   }
+  wasPay = isPay;
 }
 window.addEventListener("hashchange", route);
 

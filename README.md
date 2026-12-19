@@ -1,6 +1,6 @@
 # Pryva
 
-[![CI](https://github.com/0andadream/pryva/actions/workflows/ci.yml/badge.svg)](https://github.com/0andadream/pryva/actions/workflows/ci.yml)
+[![CI](https://github.com/societyhatematt/pryva/actions/workflows/ci.yml/badge.svg)](https://github.com/societyhatematt/pryva/actions/workflows/ci.yml)
 
 
 **Pay @anyone. Nobody sees amounts.**

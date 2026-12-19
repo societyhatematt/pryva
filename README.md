@@ -278,6 +278,15 @@ in `web/` after building. It reads the dispenser key from the
 `FAUCET_PRIVATE_KEY` environment variable only. The key is not in
 this repo.
 
+## Gas is sponsored
+
+We sponsor gas for testers and judges. You do not need to visit an
+external faucet or hold any tBNB before trying Pryva. The in-app
+faucet below sends testnet gas straight to your wallet, funded from
+our own claimed tBNB. One claim covers roughly 50 Pryva transactions,
+enough to claim a handle, mint and wrap test USDC, pay, run payroll,
+and reveal payslips.
+
 ## In-app tBNB faucet
 
 Judges and testers with empty wallets can claim gas inside the app.
@@ -303,7 +312,7 @@ Cross-Origin-Embedder-Policy: require-corp
 
 The public BSC testnet RPC is slow between transactions. For a demo,
 put a dedicated RPC endpoint in `web/src/config.js`. Users need a
-browser wallet. Gas comes from the in-app faucet above.
+browser wallet. Gas is sponsored through the in-app faucet above.
 
 ## Project layout
 

@@ -37,18 +37,27 @@ clearly labelled demo mode and sends nothing.
 2. Sign up with email or Google (Privy is underneath, it creates your
    wallet) or connect MetaMask. Gas is sponsored: a new wallet with no
    tBNB automatically claims 0.005 tBNB from the in-app faucet.
-3. Claim a handle.
-4. Mint and wrap test USDC, then approve Pryva as operator.
-5. Pay a handle, for example `@mattdreams`. The amount is encrypted in
+3. You land on the Setup tab. Claim a handle.
+4. Mint and wrap test USDC, then approve Pryva as operator. Setup
+   complete moves you to the Pay tab.
+5. Pay a handle, for example `@0xwale`. The amount is encrypted in
    your browser. Open the transaction on BscScan and confirm no amount
    is visible.
 6. Reveal the payslip as the receiver, then try revealing someone
    else's payment ID. It refuses.
 7. Run payroll for two or three handles in one transaction and reveal
    only your own salary and the employer run total.
-8. In Auditor access, share one payslip or the run total with an
-   auditor address. In Threshold income proof, create a proof for a
-   threshold and reveal it as the auditor. Only true or false shows.
+8. Open the Proof tab. Share one payslip or the run total with an
+   auditor address, or create a threshold income proof and reveal it
+   as the auditor. Only true or false shows.
+9. Open the History tab. Transactions are grouped by date like a
+   wallet. Tap a row for details, copy the hash, or open BscScan.
+   History backfills from onchain Pryva events on connect, so it
+   survives a new browser.
+
+The pay page is organised as tabs, one job at a time: **Setup**,
+**Pay**, **Payroll**, **History**, **Proof**. Wallet, confidential
+balance and the sponsored gas faucet stay on top.
 
 ## Screenshots
 

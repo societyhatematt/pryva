@@ -1,4 +1,4 @@
-// Human-readable ABI subsets — only what the frontend calls.
+// Human-readable ABI subsets, only what the frontend calls.
 
 export const PRYVA_ABI = [
   "function registerHandle(string handle)",

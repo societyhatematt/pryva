@@ -1,4 +1,4 @@
-// Pryva pay app — real wiring to PryvaPay on BSC testnet.
+// Pryva pay app, real wiring to PryvaPay on BSC testnet.
 // Connect wallet -> claim handle -> mint+wrap test cUSDC -> approve ->
 // encrypt in browser (Zama FHE) -> pay / payroll / claim / reveal / proof.
 import { ethers } from "ethers";
@@ -46,7 +46,7 @@ function friendlyError(e) {
   if (/HandleTaken/.test(m)) return "That handle is already claimed.";
   if (/AlreadyHasHandle/.test(m)) return "This wallet already has a handle.";
   if (/NothingPending/.test(m)) return "Nothing escrowed for your handle yet.";
-  if (/not authorized/i.test(m)) return "Not authorized — only the sender and receiver can reveal this amount.";
+  if (/not authorized/i.test(m)) return "Not authorized, only the sender and receiver can reveal this amount.";
   if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim from the BNB Chain faucet.";
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
 }
@@ -82,7 +82,7 @@ async function run(btn, label, fn) {
 
 async function sendTx(label, txPromise) {
   const tx = await txPromise;
-  logActivity(`${label} sent — <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
+  logActivity(`${label} sent, <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
   const receipt = await tx.wait();
   if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
   logActivity(`${label} confirmed ✓ <a href="${txUrl(tx.hash)}" target="_blank" rel="noreferrer">BscScan</a>`);
@@ -128,7 +128,7 @@ async function ensureChain() {
 async function connect() {
   if (!window.ethereum) {
     toast("No wallet found. Install MetaMask, then reload.", true);
-    logActivity("No injected wallet (window.ethereum) found — demo mode.", true);
+    logActivity("No injected wallet (window.ethereum) found, demo mode.", true);
     return;
   }
   await ensureChain();
@@ -162,7 +162,7 @@ async function refreshWallet() {
       ? "Pryva is approved to pull your cUSDC when you pay."
       : "Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.";
     if (Number(ethers.formatEther(tbnb)) < 0.001) {
-      logActivity(`Low tBNB — claim free testnet gas from the <a href="${CONFIG.faucetUrl}" target="_blank" rel="noreferrer">BNB Chain faucet</a>.`, true);
+      logActivity(`Low tBNB, claim free testnet gas from the <a href="${CONFIG.faucetUrl}" target="_blank" rel="noreferrer">BNB Chain faucet</a>.`, true);
     }
   } catch (e) {
     console.warn("refreshWallet", e);
@@ -191,7 +191,7 @@ async function checkHandle(inputId, statusId) {
   try {
     const owner = await pryvaRead.resolveHandle(h);
     if (owner === ethers.ZeroAddress) {
-      status.textContent = `@${h} is unclaimed — payments to it escrow until claimed.`;
+      status.textContent = `@${h} is unclaimed, payments to it escrow until claimed.`;
       status.className = "field-note";
     } else if (account && owner.toLowerCase() === account.toLowerCase()) {
       status.textContent = `@${h} is yours ✓`;
@@ -217,7 +217,7 @@ async function registerHandle() {
 async function claimPending() {
   const { pryva } = contracts();
   await sendTx("Claim escrowed payments", pryva.claimPending());
-  toast("Escrowed payments claimed — reveal your balance");
+  toast("Escrowed payments claimed, reveal your balance");
 }
 
 async function fund() {
@@ -365,7 +365,7 @@ async function grantProof() {
   await sendTx(`Grant income proof to ${short(auditor)}`, pryva.grantIncomeProof(auditor));
   const box = $("proof-result");
   box.hidden = false;
-  box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings — nothing else, and not future earnings.`;
+  box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings, nothing else, and not future earnings.`;
   toast("Income proof granted");
 }
 
@@ -418,7 +418,7 @@ export function initApp() {
       .then((accs) => { if (accs?.length) connect().catch(() => {}); })
       .catch(() => {});
   } else {
-    logActivity("No wallet detected — demo mode. Install MetaMask to send real testnet payments.");
+    logActivity("No wallet detected, demo mode. Install MetaMask to send real testnet payments.");
   }
   refreshButtons();
 }

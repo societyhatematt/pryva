@@ -1,5 +1,5 @@
 // Pryva network + contract config. Single source of truth for the frontend.
-// Testnet only — no real funds. No private keys anywhere in this app.
+// Testnet only, no real funds. No private keys anywhere in this app.
 
 export const CONFIG = {
   chainId: 97,

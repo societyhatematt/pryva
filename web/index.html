@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pryva — Pay @anyone. Nobody sees amounts.</title>
+  <title>Pryva: Pay @anyone. Nobody sees amounts.</title>
   <meta name="description" content="Private payments by @handle and team payroll with amounts encrypted onchain. Built on Zama FHE, live on BSC testnet." />
   <link rel="icon" type="image/png" href="pryva-mark.png" />
 </head>
@@ -62,7 +62,7 @@
                 <div class="amount-box"><span id="hero-amount" class="blurred">$250.00</span>
                   <button type="button" class="icon-btn" id="hero-reveal" aria-label="Reveal amount as receiver">Reveal</button>
                 </div>
-                <p class="note">For the launch — thanks!</p>
+                <p class="note">For the launch, thanks!</p>
                 <a class="btn btn-lime btn-block" href="#/pay">Send privately</a>
                 <p class="fine">Only @mattdreams can reveal this amount</p>
               </div>
@@ -97,7 +97,7 @@
         <div class="story-sticky">
           <div class="story-copy">
             <p class="eyebrow">Why Pryva</p>
-            <div class="story-step" data-step="0"><span class="story-num">01</span><h2>Salaries are public onchain.</h2><p>Pay a contractor in stablecoins and anyone can see exactly what they earn. Competitors, coworkers, strangers — everyone.</p></div>
+            <div class="story-step" data-step="0"><span class="story-num">01</span><h2>Salaries are public onchain.</h2><p>Pay a contractor in stablecoins and anyone can see exactly what they earn. Competitors, coworkers, strangers, everyone.</p></div>
             <div class="story-step" data-step="1"><span class="story-num">02</span><h2>Handles are public. Amounts shouldn't be.</h2><p>Your @handle is how people find you. What you earn is your business. Those two things were never meant to be linked.</p></div>
             <div class="story-step" data-step="2"><span class="story-num">03</span><h2>Pay by handle. Amounts stay sealed.</h2><p>Pryva encrypts every amount with Zama FHE before it touches the chain. The receiver reveals theirs. Nobody else sees a number.</p></div>
             <div class="story-rail"><div id="story-rail-fill"></div></div>
@@ -163,7 +163,7 @@
         <p class="eyebrow reveal">For teams</p>
         <h2 class="reveal">Payroll your team can't compare.</h2>
         <div class="bento">
-          <article class="card bento-wide reveal"><h3>Batch payroll, one approval</h3><p>Up to ten people per run today, each amount encrypted separately, one transaction. The run total is visible only to you — and an auditor you choose.</p>
+          <article class="card bento-wide reveal"><h3>Batch payroll, one approval</h3><p>Up to ten people per run today, each amount encrypted separately, one transaction. The run total is visible only to you, and an auditor you choose.</p>
             <ul class="salary-list assemble">
               <li><span class="avatar a1">D</span><div><strong>@designer</strong><small>Product design</small></div><span class="blurred amt">$3,200</span><span class="chip">Sealed</span></li>
               <li><span class="avatar a2">E</span><div><strong>@editor</strong><small>Content</small></div><span class="blurred amt">$2,100</span><span class="chip">Sealed</span></li>
@@ -171,7 +171,7 @@
             </ul>
           </article>
           <article class="card reveal"><h3>Private payslips</h3><p>Every payment creates a payslip only sender and receiver can open. <span class="cipher" data-cipher="0x8f3a…c41d">0x8f3a…c41d</span> onchain, a clear number for them.</p></article>
-          <article class="card reveal"><h3>Auditor access, on your terms</h3><p>Grant an auditor the run total for tax and records — without exposing individual salaries. Privacy with paperwork.</p></article>
+          <article class="card reveal"><h3>Auditor access, on your terms</h3><p>Grant an auditor the run total for tax and records, without exposing individual salaries. Privacy with paperwork.</p></article>
           <article class="card reveal"><h3>Unclaimed handles still get paid</h3><p>Pay someone who hasn't joined yet. Funds escrow under their handle until they claim. Every payment is an invite.</p></article>
         </div>
       </section>
@@ -181,7 +181,7 @@
         <div class="proof-copy reveal">
           <p class="eyebrow dark">Income proof</p>
           <h2>Prove you earn enough.<br />Keep the number.</h2>
-          <p>Rent, visas, loans, brand deals — they ask what you earn. Pryva lets you share a snapshot of your earnings with one person, and nobody else.</p>
+          <p>Rent, visas, loans, brand deals, they ask what you earn. Pryva lets you share a snapshot of your earnings with one person, and nobody else.</p>
           <div class="thresholds" role="group" aria-label="Proof threshold">
             <button class="threshold" data-threshold="500">$500</button>
             <button class="threshold active" data-threshold="1000">$1,000</button>
@@ -202,7 +202,7 @@
         <p class="eyebrow reveal">Security</p>
         <h2 class="reveal">Encrypted amounts. Honest limits.</h2>
         <div class="cards-3">
-          <article class="card reveal"><h3>What stays private</h3><p>Amounts, balances, salaries and payslips. They're FHE ciphertext onchain — the network computes on them without decrypting.</p></article>
+          <article class="card reveal"><h3>What stays private</h3><p>Amounts, balances, salaries and payslips. They're FHE ciphertext onchain, the network computes on them without decrypting.</p></article>
           <article class="card reveal"><h3>What stays public</h3><p>Addresses, handles and timing. Pryva hides what you earn, not that a payment happened. We won't pretend otherwise.</p></article>
           <article class="card reveal"><h3>Selective disclosure</h3><p>You decide who sees what: one payslip to one auditor, a run total for records, an income snapshot for a landlord. Nothing more.</p></article>
         </div>
@@ -231,8 +231,8 @@
         <h2 class="reveal">Questions, answered plainly.</h2>
         <div class="faq-list reveal">
           <details><summary>Is this real money?</summary><p>No. Pryva runs on BSC testnet with test tokens while we build. The encryption and contracts are real; the money isn't, yet.</p></details>
-          <details><summary>Who can see my amount?</summary><p>You and the person who paid you. Amounts are encrypted with Zama FHE, and decryption rights are granted per payment — an outsider who tries is rejected.</p></details>
-          <details><summary>What if I pay someone who hasn't joined?</summary><p>The payment escrows under their handle. When they claim it, the funds are theirs — still encrypted, still private.</p></details>
+          <details><summary>Who can see my amount?</summary><p>You and the person who paid you. Amounts are encrypted with Zama FHE, and decryption rights are granted per payment, an outsider who tries is rejected.</p></details>
+          <details><summary>What if I pay someone who hasn't joined?</summary><p>The payment escrows under their handle. When they claim it, the funds are theirs, still encrypted, still private.</p></details>
           <details><summary>Can my employer prove payroll for tax?</summary><p>Yes. Employers can grant an auditor the total of a payroll run without exposing individual salaries.</p></details>
           <details><summary>What does the chain see?</summary><p>That a payment happened, between which addresses, and when. Not the amount, not the balance.</p></details>
         </div>
@@ -273,8 +273,8 @@
 
       <div class="wallet-bar card" id="wallet-bar">
         <div><small>Wallet</small><strong id="wallet-address">Not connected</strong></div>
-        <div><small>tBNB (gas)</small><strong id="wallet-tbnb">—</strong></div>
-        <div><small>Your handle</small><strong id="wallet-handle">—</strong></div>
+        <div><small>tBNB (gas)</small><strong id="wallet-tbnb">-</strong></div>
+        <div><small>Your handle</small><strong id="wallet-handle">-</strong></div>
         <div><small>Confidential balance</small><strong id="wallet-balance" class="blurred-soft">••••</strong></div>
         <button class="btn btn-outline" id="btn-reveal-balance" disabled>Reveal balance</button>
       </div>
@@ -282,7 +282,7 @@
       <div class="demo-banner" id="demo-banner">
         <strong>Demo mode.</strong> Connect a wallet to send real testnet payments. No wallet? Install MetaMask, then claim free tBNB from the
         <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB Chain faucet</a>.
-        Everything below is test tokens — no real funds.
+        Everything below is test tokens, no real funds.
       </div>
 
       <ol class="steps" id="steps">
@@ -333,12 +333,12 @@
             <button type="button" data-quick="250">$250</button>
             <button type="button" data-quick="500">$500</button>
           </div>
-          <label>Note (optional, stays offchain — only its hash is stored)
-            <input id="input-pay-note" type="text" placeholder="For the launch — thanks!" />
+          <label>Note (optional, stays offchain, only its hash is stored)
+            <input id="input-pay-note" type="text" placeholder="For the launch, thanks!" />
           </label>
           <p class="field-note" id="pay-target-status"></p>
           <button class="btn btn-lime btn-block btn-lg" id="btn-pay" disabled>Encrypt + send privately</button>
-          <p class="fine">Encryption takes about 10–30 seconds. That's the FHE key fetch and proof — normal, not stuck.</p>
+          <p class="fine">Encryption takes about 10–30 seconds. That's the FHE key fetch and proof, normal, not stuck.</p>
           <div class="result" id="pay-result" hidden></div>
         </section>
 
@@ -356,7 +356,7 @@
 
         <section class="card app-card" id="card-reveal">
           <h2>Reveal a payslip</h2>
-          <p>Only sender and receiver can open a payslip. Try someone else's — it will refuse.</p>
+          <p>Only sender and receiver can open a payslip. Try someone else's, it will refuse.</p>
           <label>Payment ID
             <input id="input-payment-id" type="number" min="0" step="1" placeholder="0" />
           </label>

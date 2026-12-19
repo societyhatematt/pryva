@@ -155,21 +155,21 @@ the actual transferred amount is what gets recorded as the payslip.
 Events carry only IDs, addresses, a handle hash and a memo hash, never
 an amount.
 
-- `registerHandle(handle)` — claim a handle for your address.
-- `payHandle(handle, encryptedAmount, inputProof, memoHash)` — pay a
+- `registerHandle(handle)`, claim a handle for your address.
+- `payHandle(handle, encryptedAmount, inputProof, memoHash)`, pay a
   handle. Registered handles are paid directly. Unregistered handles
   escrow in the contract until claimed. The payslip is decryptable by
   sender and receiver only.
-- `runPayroll(handles[], encryptedAmounts[], inputProof, memoHash)` —
+- `runPayroll(handles[], encryptedAmounts[], inputProof, memoHash)` ,
   batch payroll for up to 10 people in one transaction with one input
   proof. The encrypted run total is decryptable by the employer only.
-- `claimPending()` — after registering, pull payments that were escrowed
+- `claimPending()`, after registering, pull payments that were escrowed
   to your handle. They stay encrypted.
-- `grantPaymentDisclosure(id, auditor)` — reveal one payslip to one
+- `grantPaymentDisclosure(id, auditor)`, reveal one payslip to one
   auditor. Nothing else leaks.
-- `grantIncomeProof(auditor)` — disclose a snapshot of lifetime
+- `grantIncomeProof(auditor)`, disclose a snapshot of lifetime
   earnings to one address. Future earnings stay private.
-- `grantRunAudit(runId, auditor)` — an auditor sees the payroll run
+- `grantRunAudit(runId, auditor)`, an auditor sees the payroll run
   total, not individual salaries.
 
 Senders first call `setOperator(pryvaPay, until)` on cUSDCMock so PryvaPay

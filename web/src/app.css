@@ -331,3 +331,4 @@
 .setup-intro{color:var(--muted);margin:.2rem 0 1rem}
 .setup-intro strong{color:var(--text)}
 .history-loading{color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem}
+.balance-actions{display:flex;gap:.5rem;flex-wrap:wrap}

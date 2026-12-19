@@ -4,11 +4,22 @@
 import { ethers } from "ethers";
 import { CONFIG, txUrl } from "./config.js";
 import { PRYVA_ABI, USDC_ABI, C_USDC_ABI } from "./abi.js";
-import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache } from "./fhe.js";
+import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache, prewarmFhe } from "./fhe.js";
 import { normalizeHandle, validHandle } from "./validation.js";
 
 const $ = (id) => document.getElementById(id);
-const readProvider = new ethers.JsonRpcProvider(CONFIG.rpcUrl);
+// Fast reads: fallback across public endpoints, first answer wins.
+// Receipt polling at 700ms instead of ethers default 4s, which alone
+// added seconds of dead time after every transaction confirmed.
+const readProvider = new ethers.FallbackProvider(
+  (CONFIG.rpcUrls || [CONFIG.rpcUrl]).map((url, i) => ({
+    provider: new ethers.JsonRpcProvider(url, CONFIG.chainId, { staticNetwork: true }),
+    priority: i + 1, stallTimeout: 900, weight: 1,
+  })),
+  CONFIG.chainId,
+  { quorum: 1 },
+);
+readProvider.pollingInterval = 700;
 const pryvaRead = new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, readProvider);
 const cusdcRead = new ethers.Contract(CONFIG.cUsdc, C_USDC_ABI, readProvider);
 const usdcRead = new ethers.Contract(CONFIG.usdc, USDC_ABI, readProvider);
@@ -26,6 +37,44 @@ const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
 const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals);
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const memoHash = (note) => ethers.keccak256(ethers.toUtf8Bytes(note || "pryva payment"));
+
+/* ---- time-to-sign caches ----
+   The sign popup is late when ethers first asks the wallet provider
+   for estimateGas, nonce and fee data, each a slow roundtrip through
+   Privy. Preset gas per known call (measured onchain, padded), nonce
+   and fee fetched from the fast read RPC in parallel with encryption,
+   so tapping Pay goes encrypt, then straight to the sign popup. */
+const GAS = {
+  register: 110000n, mint: 90000n, approve: 80000n, wrap: 550000n,
+  operator: 90000n, pay: 1150000n, claim: 800000n, disclosure: 150000n,
+  runAudit: 140000n, threshold: 450000n, incomeProof: 180000n, refund: 800000n,
+  payroll: (n) => 500000n + 700000n * BigInt(n),
+};
+let feeCache = { gasPrice: null, at: 0 };
+async function refreshFeeData() {
+  try {
+    const fee = await readProvider.getFeeData();
+    if (fee.gasPrice) feeCache = { gasPrice: fee.gasPrice, at: Date.now() };
+  } catch { /* keep stale cache, wallet will fill fees if empty */ }
+  return feeCache.gasPrice;
+}
+async function txOverrides(gasLimit, nonceOverride = null) {
+  const [nonce, gasPrice] = await Promise.all([
+    nonceOverride !== null ? nonceOverride
+      : (account ? readProvider.getTransactionCount(account, "pending").catch(() => null) : null),
+    feeCache.gasPrice && Date.now() - feeCache.at < 60000
+      ? feeCache.gasPrice
+      : refreshFeeData(),
+  ]);
+  const ov = { gasLimit };
+  if (nonce !== null && nonce !== undefined) ov.nonce = nonce;
+  // Pad cached gas price 50 percent so a small fee move does not stall
+  // the tx. Testnet tBNB is free and sponsored, speed wins.
+  if (gasPrice) ov.gasPrice = (gasPrice * 3n) / 2n;
+  return ov;
+}
+const handleCache = new Map(); // handle -> {owner, at}
+let operatorCache = { ok: null, at: 0, account: null };
 
 function setTxStatus(text, isError = false) {
   const el = $("tx-status");
@@ -252,8 +301,8 @@ async function backfillHistory(addr) {
     const handleByHash = new Map();
     const relevant = [];
     // Small batches so the public RPC does not rate limit us.
-    for (let i = 0; i < ranges.length; i += 3) {
-      const batch = ranges.slice(i, i + 3);
+    for (let i = 0; i < ranges.length; i += 6) {
+      const batch = ranges.slice(i, i + 6);
       const results = await Promise.all(batch.map(([from, to]) =>
         logsProvider.getLogs({ address: CONFIG.pryvaPay, fromBlock: from, toBlock: to })
           .catch(() => [])));
@@ -398,7 +447,7 @@ async function run(btn, label, fn) {
 
 async function sendTx(label, txPromise, meta = {}) {
   const base = {
-    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: meta.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     ts: Date.now(),
     kind: meta.kind || "tx",
     title: meta.title || label,
@@ -408,23 +457,27 @@ async function sendTx(label, txPromise, meta = {}) {
     paymentId: meta.paymentId ?? null,
     status: "pending",
   };
+  // Optimistic row at tap time, before encrypt or sign.
+  if (meta.optimistic) upsertHistory({ ...base, subtitle: meta.subtitle || "Preparing…" });
   let tx;
   try {
-    tx = await txPromise;
+    tx = await (typeof txPromise === "function"
+      ? txPromise(meta.gas ? await txOverrides(meta.gas, meta.nonce ?? null) : {})
+      : txPromise);
   } catch (e) {
-    upsertHistory({ ...base, status: "failed" });
+    upsertHistory({ ...base, status: "failed", subtitle: null });
     throw e;
   }
-  const entry = upsertHistory({ ...base, hash: tx.hash });
+  const entry = upsertHistory({ ...base, hash: tx.hash, subtitle: null });
   setTxStatus(`${base.title} sent, waiting for confirmation…`);
   try {
-    const receipt = await tx.wait();
+    const receipt = await tx.wait(1);
     if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
     upsertHistory({ ...entry, status: "confirmed" });
     setTxStatus(`${base.title} confirmed ✓`);
     return receipt;
   } catch (e) {
-    upsertHistory({ ...entry, status: "failed" });
+    upsertHistory({ ...entry, status: "failed", subtitle: null });
     throw e;
   }
 }
@@ -437,7 +490,7 @@ function refreshButtons() {
   const on = !!account;
   for (const id of ["btn-register", "btn-claim", "btn-fund", "btn-operator", "btn-pay",
     "btn-payroll", "btn-reveal-payslip", "btn-reveal-run", "btn-proof",
-    "btn-reveal-earned", "btn-reveal-balance", "btn-threshold-proof",
+    "btn-reveal-earned", "btn-reveal-balance", "btn-refresh-balance", "btn-threshold-proof",
     "btn-reveal-threshold", "btn-share-payslip", "btn-share-run", "btn-refund"]) {
     $(id).disabled = !on || busy;
   }
@@ -449,6 +502,8 @@ function refreshButtons() {
 /* ---------------- wallet ---------------- */
 
 async function ensureChain(eip1193) {
+  const current = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
+  if (current && parseInt(current, 16) === CONFIG.chainId) return;
   const switchChain = () => eip1193.request({
     method: "wallet_switchEthereumChain",
     params: [{ chainId: CONFIG.chainIdHex }],
@@ -480,6 +535,7 @@ async function ensureChain(eip1193) {
 async function connectWithProvider(eip1193, { source = "metamask", address = null, autoFaucet = false } = {}) {
   await ensureChain(eip1193);
   provider = new ethers.BrowserProvider(eip1193);
+  provider.pollingInterval = 700;
   let accounts = [];
   try { accounts = await provider.send("eth_requestAccounts", []); } catch { /* embedded wallets may only expose eth_accounts */ }
   if (!accounts?.length) accounts = await provider.send("eth_accounts", []).catch(() => []);
@@ -501,7 +557,10 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   if (!tabFromHash() && !userPickedTab) {
     selectTab(setupState?.complete ? "pay" : "setup", { updateHash: false });
   }
-  backfillHistory(account);
+  // Warm everything the next tap needs, in the background.
+  prewarmFhe(readProvider);
+  refreshFeeData();
+  setTimeout(() => backfillHistory(account), 800);
   if (autoFaucet) await maybeAutoClaimFaucet();
 }
 
@@ -552,7 +611,10 @@ async function disconnect() {
   $("wallet-address").textContent = "Not connected";
   $("wallet-tbnb").textContent = "-";
   $("wallet-handle").textContent = "-";
-  $("wallet-balance").textContent = "••••";
+  balanceCache = { value: null, account: null, at: 0 };
+  payslipCache.clear();
+  hideBalance();
+  hidePayslip();
   setStep("connect", false);
   refreshButtons();
   toast("Disconnected");
@@ -575,6 +637,7 @@ async function refreshWallet() {
     $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
     const hasHandle = handleHash !== ethers.ZeroHash;
     $("wallet-handle").textContent = hasHandle ? (localStorage.getItem(`pryva-handle:${account}`) || "claimed ✓") : "none yet";
+    operatorCache = { ok: isOp, at: Date.now(), account };
     const hasFunds = confBalance !== ethers.ZeroHash || usdcBalance > 0n;
     setStep("handle", hasHandle);
     setStep("fund", hasFunds);
@@ -620,7 +683,10 @@ async function checkHandle(inputId, statusId) {
     return null;
   }
   try {
-    const owner = await pryvaRead.resolveHandle(h);
+    const cached = handleCache.get(h);
+    const owner = cached && Date.now() - cached.at < 60000
+      ? cached.owner
+      : await pryvaRead.resolveHandle(h).then((o) => { handleCache.set(h, { owner: o, at: Date.now() }); return o; });
     if (owner === ethers.ZeroAddress) {
       status.textContent = `@${h} is unclaimed, payments to it escrow until claimed.`;
       status.className = "field-note";
@@ -639,7 +705,8 @@ async function registerHandle() {
   const h = await checkHandle("input-handle", "handle-status");
   if (!h) throw new Error("Enter a valid handle first.");
   const { pryva } = contracts();
-  await sendTx(`Claim @${h}`, pryva.registerHandle(h), { kind: "handle", title: `Claimed @${h}`, to: `@${h}` });
+  await sendTx(`Claim @${h}`, (ov) => pryva.registerHandle(h, ov), { kind: "handle", title: `Claimed @${h}`, to: `@${h}`, gas: GAS.register, optimistic: true });
+  handleCache.set(h, { owner: account, at: Date.now() });
   localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
   toast(`@${h} is yours`);
   await refreshWallet();
@@ -648,7 +715,7 @@ async function registerHandle() {
 
 async function claimPending() {
   const { pryva } = contracts();
-  await sendTx("Claim escrowed payments", pryva.claimPending(), { kind: "claim", title: "Claimed escrowed payments" });
+  await sendTx("Claim escrowed payments", (ov) => pryva.claimPending(ov), { kind: "claim", title: "Claimed escrowed payments", gas: GAS.claim, optimistic: true });
   toast("Escrowed payments claimed, reveal your balance");
 }
 
@@ -656,28 +723,67 @@ async function fund() {
   const amount = parseAmt($("input-fund-amount").value);
   if (amount <= 0n) throw new Error("Enter an amount above zero.");
   const { usdc, cusdc } = contracts();
-  const bal = await usdc.balanceOf(account);
-  if (bal < amount) await sendTx(`Mint ${fmt(amount)} test USDC`, usdc.mint(account, amount), { kind: "mint", title: "Minted test USDC", amountText: `+${fmt(amount)} USDC` });
-  await sendTx("Approve wrap", usdc.approve(CONFIG.cUsdc, amount), { kind: "approve", title: "Approved wrap" });
-  await sendTx("Wrap into confidential cUSDC", cusdc.wrap(account, amount), { kind: "wrap", title: "Wrapped to cUSDC", amountText: `${fmt(amount)} cUSDC` });
-  setStep("fund", true);
+  // Balance, nonce and fees in parallel from the fast read RPC, then
+  // sign prompts back to back with explicit nonces. Receipts wait in
+  // parallel at the end instead of blocking between every step.
+  const [bal, startNonce] = await Promise.all([
+    usdcRead.balanceOf(account).catch(() => 0n),
+    readProvider.getTransactionCount(account, "pending"),
+    refreshFeeData(),
+  ]);
+  const steps = [];
+  if (bal < amount) steps.push({ label: "Minted test USDC", kind: "mint", amountText: `+${fmt(amount)} USDC`, gas: GAS.mint, call: (ov) => usdc.mint(account, amount, ov) });
+  steps.push({ label: "Approved wrap", kind: "approve", gas: GAS.approve, call: (ov) => usdc.approve(CONFIG.cUsdc, amount, ov) });
+  steps.push({ label: "Wrapped to cUSDC", kind: "wrap", amountText: `${fmt(amount)} cUSDC`, gas: GAS.wrap, call: (ov) => cusdc.wrap(account, amount, ov) });
+  const sent = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    setTxStatus(`${step.label}: confirm in your wallet (${i + 1} of ${steps.length})…`);
+    const ov = await txOverrides(step.gas, startNonce + i);
+    let tx;
+    try {
+      tx = await step.call(ov);
+    } catch (e) {
+      // Later nonces would gap if an earlier sign was rejected, stop here.
+      upsertHistory({ id: `local-${Date.now()}-${i}`, ts: Date.now(), kind: step.kind, title: step.label, amountText: step.amountText || null, status: "failed" });
+      throw e;
+    }
+    const entry = upsertHistory({ id: tx.hash, hash: tx.hash, ts: Date.now(), kind: step.kind, title: step.label, amountText: step.amountText || null, status: "pending" });
+    sent.push({ step, tx, entry });
+    if (step.kind === "wrap") setStep("fund", true); // optimistic, confirmed below
+  }
+  setTxStatus("Setup transactions sent, waiting for confirmation…");
+  const receipts = await Promise.all(sent.map(({ tx }) => tx.wait(1)));
+  receipts.forEach((receipt, i) => {
+    upsertHistory({ ...sent[i].entry, status: receipt.status === 1 ? "confirmed" : "failed" });
+    if (receipt.status !== 1) throw new Error(`${sent[i].step.label} reverted onchain.`);
+  });
   toast("Confidential balance funded");
+  balanceCache = { value: null, account: null, at: 0 };
+  hideBalance();
   await refreshWallet();
   maybeAdvanceFromSetup();
-  $("wallet-balance").textContent = "••••";
+  setTxStatus("Confidential balance funded ✓");
 }
 
 async function approveOperator() {
   const { cusdc } = contracts();
   const until = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
-  await sendTx("Approve Pryva (7 days)", cusdc.setOperator(CONFIG.pryvaPay, until), { kind: "approve", title: "Approved Pryva" });
+  await sendTx("Approve Pryva (7 days)", (ov) => cusdc.setOperator(CONFIG.pryvaPay, until, ov), { kind: "approve", title: "Approved Pryva", gas: GAS.operator, optimistic: true });
+  operatorCache = { ok: true, at: Date.now(), account };
   toast("Pryva approved");
   await refreshWallet();
   maybeAdvanceFromSetup();
 }
 
 async function requireOperator() {
+  if (operatorCache.account === account && operatorCache.ok !== null
+      && Date.now() - operatorCache.at < 120000) {
+    if (!operatorCache.ok) throw new Error("Approve Pryva first in the Setup tab so it can pull your cUSDC.");
+    return;
+  }
   const ok = await cusdcRead.isOperator(account, CONFIG.pryvaPay);
+  operatorCache = { ok, at: Date.now(), account };
   if (!ok) throw new Error("Approve Pryva first in the Setup tab so it can pull your cUSDC.");
 }
 
@@ -700,15 +806,27 @@ async function pay() {
   if (!validHandle(handle)) throw new Error("Enter a valid @handle to pay.");
   const amount = parseAmt($("input-pay-amount").value || "0");
   if (amount <= 0n) throw new Error("Enter an amount above zero.");
-  await requireOperator();
-
+  const pendingId = `local-${Date.now()}-pay`;
+  upsertHistory({ id: pendingId, ts: Date.now(), kind: "pay", title: `Paid @${handle}`,
+    amountText: `-${fmt(amount)} cUSDC`, to: `@${handle}`, status: "pending", subtitle: "Encrypting…" });
   logActivity(`Encrypting ${fmt(amount)} cUSDC for @${handle} in your browser…`);
-  const enc = await encryptAmounts(readProvider, [amount], account);
+  let enc;
+  try {
+    [enc] = await Promise.all([
+      encryptAmounts(readProvider, [amount], account),
+      requireOperator(),
+      refreshFeeData(),
+    ]);
+  } catch (e) {
+    upsertHistory({ id: pendingId, ts: Date.now(), kind: "pay", title: `Paid @${handle}`, status: "failed", subtitle: null });
+    throw e;
+  }
   const { pryva } = contracts();
+  setTxStatus("Encrypted. Confirm in your wallet…");
   const receipt = await sendTx(
     `Pay @${handle} (sealed)`,
-    pryva.payHandle(handle, enc.encryptedValues[0], enc.inputProof, memoHash($("input-pay-note").value)),
-    { kind: "pay", title: `Paid @${handle}`, amountText: `-${fmt(amount)} cUSDC`, to: `@${handle}` },
+    (ov) => pryva.payHandle(handle, enc.encryptedValues[0], enc.inputProof, memoHash($("input-pay-note").value), ov),
+    { id: pendingId, kind: "pay", title: `Paid @${handle}`, amountText: `-${fmt(amount)} cUSDC`, to: `@${handle}`, gas: GAS.pay },
   );
   const { ids } = parsePaymentIds(receipt);
   const paymentId = ids[0];
@@ -752,17 +870,31 @@ async function runPayroll() {
   if (handles.length === 0 || handles.length > 10) throw new Error("Payroll needs 1–10 people.");
   if (handles.some((h) => !validHandle(h))) throw new Error("Every payroll row needs a valid @handle.");
   if (amounts.some((a) => a <= 0n)) throw new Error("Every salary must be above zero.");
-  await requireOperator();
-
-  logActivity(`Encrypting ${handles.length} salaries in your browser…`);
-  const enc = await encryptAmounts(readProvider, amounts, account);
-  const { pryva } = contracts();
+  const pendingId = `local-${Date.now()}-payroll`;
   const total = amounts.reduce((a, b) => a + b, 0n);
+  upsertHistory({ id: pendingId, ts: Date.now(), kind: "payroll",
+    title: `Payroll · ${handles.length} ${handles.length === 1 ? "person" : "people"}`,
+    amountText: `-${fmt(total)} cUSDC`, to: handles.map((h) => `@${h}`).join(", "),
+    status: "pending", subtitle: "Encrypting…" });
+  logActivity(`Encrypting ${handles.length} salaries in your browser…`);
+  let enc;
+  try {
+    [enc] = await Promise.all([
+      encryptAmounts(readProvider, amounts, account),
+      requireOperator(),
+      refreshFeeData(),
+    ]);
+  } catch (e) {
+    upsertHistory({ id: pendingId, ts: Date.now(), kind: "payroll", title: "Payroll", status: "failed", subtitle: null });
+    throw e;
+  }
+  const { pryva } = contracts();
+  setTxStatus("Encrypted. Confirm in your wallet…");
   const receipt = await sendTx(
     `Payroll for ${handles.length} people (sealed)`,
-    pryva.runPayroll(handles, enc.encryptedValues, enc.inputProof, memoHash("pryva payroll")),
-    { kind: "payroll", title: `Payroll · ${handles.length} ${handles.length === 1 ? "person" : "people"}`,
-      amountText: `-${fmt(total)} cUSDC`, to: handles.map((h) => `@${h}`).join(", ") },
+    (ov) => pryva.runPayroll(handles, enc.encryptedValues, enc.inputProof, memoHash("pryva payroll"), ov),
+    { id: pendingId, kind: "payroll", title: `Payroll · ${handles.length} ${handles.length === 1 ? "person" : "people"}`,
+      amountText: `-${fmt(total)} cUSDC`, to: handles.map((h) => `@${h}`).join(", "), gas: GAS.payroll(handles.length) },
   );
   const { ids, runId } = parsePaymentIds(receipt);
   const box = $("payroll-result");
@@ -776,21 +908,61 @@ async function runPayroll() {
 }
 
 /* reveals + proof */
-async function revealBalance() {
-  const handle = await cusdcRead.confidentialBalanceOf(account);
-  const value = await decryptHandle(readProvider, signer, CONFIG.cUsdc, handle);
-  $("wallet-balance").textContent = `${fmt(value)} ${CONFIG.tokenSymbol}`;
-  logActivity(`Balance revealed to you only: ${fmt(value)} ${CONFIG.tokenSymbol}.`);
+let balanceCache = { value: null, account: null, at: 0 };
+let balanceShown = false;
+function hideBalance() {
+  balanceShown = false;
+  $("wallet-balance").textContent = "••••";
+  $("wallet-balance").classList.add("blurred-soft");
+  $("btn-reveal-balance").textContent = "Reveal balance";
+  const refresh = $("btn-refresh-balance");
+  if (refresh) refresh.hidden = true;
+  setTxStatus("Balance hidden.");
+}
+async function revealBalance({ force = false } = {}) {
+  if (balanceShown && !force) { hideBalance(); return; }
+  if (!force && balanceCache.account === account && balanceCache.value !== null
+      && Date.now() - balanceCache.at < 120000) {
+    // Instant re-reveal from cache, no relayer roundtrip.
+  } else {
+    const handle = await cusdcRead.confidentialBalanceOf(account);
+    const value = await decryptHandle(readProvider, signer, CONFIG.cUsdc, handle);
+    balanceCache = { value, account, at: Date.now() };
+  }
+  balanceShown = true;
+  $("wallet-balance").textContent = `${fmt(balanceCache.value)} ${CONFIG.tokenSymbol}`;
+  $("wallet-balance").classList.remove("blurred-soft");
+  $("btn-reveal-balance").textContent = "Hide balance";
+  const refresh = $("btn-refresh-balance");
+  if (refresh) refresh.hidden = false;
+  logActivity("Balance revealed to you only. Tap Hide balance to blur it again.");
 }
 
+const payslipCache = new Map();
+let payslipShownId = null;
+function hidePayslip() {
+  payslipShownId = null;
+  const box = $("payslip-result");
+  box.innerHTML = "";
+  box.hidden = true;
+  $("btn-reveal-payslip").textContent = "Reveal amount";
+  setTxStatus("Payslip hidden.");
+}
 async function revealPayslip() {
   const id = $("input-payment-id").value;
   if (id === "") throw new Error("Enter a payment ID.");
-  const handle = await pryvaRead.paymentAmount(BigInt(id));
-  const value = await decryptHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+  if (payslipShownId === String(id)) { hidePayslip(); return; }
+  let value = payslipCache.get(`${account}:${id}`);
+  if (value === undefined) {
+    const handle = await pryvaRead.paymentAmount(BigInt(id));
+    value = await decryptHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+    payslipCache.set(`${account}:${id}`, value);
+  }
+  payslipShownId = String(id);
   const box = $("payslip-result");
   box.hidden = false;
-  box.innerHTML = `Payment ${id} amount<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
+  box.innerHTML = `Payment ${id} amount<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span><br><span class="fine">Tap Hide amount to clear it from the screen.</span>`;
+  $("btn-reveal-payslip").textContent = "Hide amount";
 }
 
 async function revealRun() {
@@ -807,7 +979,7 @@ async function grantProof() {
   const auditor = $("input-auditor").value.trim();
   if (!ethers.isAddress(auditor)) throw new Error("Enter a valid auditor address (0x…).");
   const { pryva } = contracts();
-  await sendTx(`Grant income proof to ${short(auditor)}`, pryva.grantIncomeProof(auditor), { kind: "proof", title: "Shared income proof", to: auditor });
+  await sendTx(`Grant income proof to ${short(auditor)}`, (ov) => pryva.grantIncomeProof(auditor, ov), { kind: "proof", title: "Shared income proof", to: auditor, gas: GAS.incomeProof, optimistic: true });
   const box = $("proof-result");
   box.hidden = false;
   box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings, nothing else, and not future earnings.`;
@@ -834,7 +1006,7 @@ async function sharePayslip() {
   const id = $("input-disclosure-payment-id").value;
   if (id === "") throw new Error("Enter a payment ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Share payment ${id} with ${short(auditor)}`, pryva.grantPaymentDisclosure(BigInt(id), auditor), { kind: "proof", title: `Shared payslip ${id}`, to: auditor, paymentId: Number(id) });
+  const receipt = await sendTx(`Share payment ${id} with ${short(auditor)}`, (ov) => pryva.grantPaymentDisclosure(BigInt(id), auditor, ov), { kind: "proof", title: `Shared payslip ${id}`, to: auditor, paymentId: Number(id), gas: GAS.disclosure, optimistic: true });
   const box = $("auditor-result");
   box.hidden = false;
   box.innerHTML = `<strong>Payslip shared.</strong> ${short(auditor)} can reveal payment ${id} only. No other payment or balance is exposed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
@@ -846,7 +1018,7 @@ async function shareRunTotal() {
   const id = $("input-audit-run-id").value;
   if (id === "") throw new Error("Enter a payroll run ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Share run ${id} total with ${short(auditor)}`, pryva.grantRunAudit(BigInt(id), auditor), { kind: "proof", title: `Shared run ${id} total`, to: auditor });
+  const receipt = await sendTx(`Share run ${id} total with ${short(auditor)}`, (ov) => pryva.grantRunAudit(BigInt(id), auditor, ov), { kind: "proof", title: `Shared run ${id} total`, to: auditor, gas: GAS.runAudit, optimistic: true });
   const box = $("run-auditor-result");
   box.hidden = false;
   box.innerHTML = `<strong>Run total shared.</strong> ${short(auditor)} can reveal the total for run ${id}. Individual salaries stay sealed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
@@ -860,8 +1032,8 @@ async function createThresholdProof() {
   const { pryva } = contracts();
   const receipt = await sendTx(
     `Prove earnings of at least ${fmt(threshold)} to ${short(auditor)}`,
-    pryva.proveIncomeAtLeast(threshold, auditor),
-    { kind: "proof", title: `Income proof · at least ${fmt(threshold)}`, to: auditor },
+    (ov) => pryva.proveIncomeAtLeast(threshold, auditor, ov),
+    { kind: "proof", title: `Income proof · at least ${fmt(threshold)}`, to: auditor, gas: GAS.threshold, optimistic: true },
   );
   const iface = new ethers.Interface(PRYVA_ABI);
   let proofId = null;
@@ -899,7 +1071,7 @@ async function refundEscrow() {
   const id = $("input-refund-id").value;
   if (id === "") throw new Error("Enter an escrow payment ID.");
   const { pryva } = contracts();
-  const receipt = await sendTx(`Refund escrow payment ${id}`, pryva.refundEscrow(BigInt(id)), { kind: "refund", title: `Refunded escrow ${id}`, paymentId: Number(id) });
+  const receipt = await sendTx(`Refund escrow payment ${id}`, (ov) => pryva.refundEscrow(BigInt(id), ov), { kind: "refund", title: `Refunded escrow ${id}`, paymentId: Number(id), gas: GAS.refund, optimistic: true });
   toast("Escrow refunded to your confidential balance");
   logActivity(`Escrow payment ${id} refunded ✓`);
 }
@@ -959,6 +1131,16 @@ function selectTab(name, { focus = false, updateHash = true, user = false } = {}
   if (user) userPickedTab = true;
   currentTab = name;
   if (name === "history" && account) backfillHistory(account);
+  if ((name === "pay" || name === "payroll") && account) {
+    // Prefetch what the sign path needs before the tap.
+    prewarmFhe(readProvider);
+    refreshFeeData();
+    if (operatorCache.account !== account || Date.now() - operatorCache.at > 30000) {
+      cusdcRead.isOperator(account, CONFIG.pryvaPay)
+        .then((ok) => { operatorCache = { ok, at: Date.now(), account }; })
+        .catch(() => {});
+    }
+  }
   for (const tab of APP_TABS) {
     const btn = $(`tab-btn-${tab}`);
     const panel = $(`panel-${tab}`);
@@ -1052,8 +1234,21 @@ export function initApp() {
   $("btn-operator").addEventListener("click", (e) => run(e.currentTarget, "Approving", approveOperator));
   $("btn-pay").addEventListener("click", (e) => run(e.currentTarget, "Encrypting + sending", pay));
   $("btn-payroll").addEventListener("click", (e) => run(e.currentTarget, "Encrypting payroll", runPayroll));
-  $("btn-reveal-balance").addEventListener("click", (e) => run(e.currentTarget, "Decrypting", revealBalance));
-  $("btn-reveal-payslip").addEventListener("click", (e) => run(e.currentTarget, "Decrypting payslip", revealPayslip));
+  $("btn-reveal-balance").addEventListener("click", (e) => {
+    if (balanceShown) { hideBalance(); return; }
+    run(e.currentTarget, "Decrypting", () => revealBalance())
+      .then(() => { $("btn-reveal-balance").textContent = balanceShown ? "Hide balance" : "Reveal balance"; });
+  });
+  $("btn-refresh-balance")?.addEventListener("click", (e) =>
+    run(e.currentTarget, "Refreshing", () => revealBalance({ force: true })));
+  // Prewarm FHE while the user reads the page, not on their first tap.
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+  idle(() => { prewarmFhe(readProvider); refreshFeeData(); });
+  $("btn-reveal-payslip").addEventListener("click", (e) => {
+    if (payslipShownId !== null && payslipShownId === String($("input-payment-id").value)) { hidePayslip(); return; }
+    run(e.currentTarget, "Decrypting payslip", revealPayslip)
+      .then(() => { $("btn-reveal-payslip").textContent = payslipShownId ? "Hide amount" : "Reveal amount"; });
+  });
   $("btn-reveal-run").addEventListener("click", (e) => run(e.currentTarget, "Decrypting total", revealRun));
   $("btn-proof").addEventListener("click", (e) => run(e.currentTarget, "Granting proof", grantProof));
   $("btn-reveal-earned").addEventListener("click", (e) => run(e.currentTarget, "Decrypting", revealEarned));

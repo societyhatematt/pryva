@@ -366,9 +366,29 @@ Cross-Origin-Opener-Policy: same-origin-allow-popups
 `vite.config.js` sets it for dev and preview, `web/server.mjs` sets
 it in production. Allow-popups keeps the Google OAuth popup working.
 
-The public BSC testnet RPC is slow between transactions. For a demo,
-put a dedicated RPC endpoint in `web/src/config.js`. Gas is sponsored
-through the in-app faucet above.
+## Speed notes
+
+Time to sign popup is the metric that matters. The app prewarms the
+FHE client, WASM and keys on pay page load and on connect, presets
+gas limits per known call, and fetches nonce and fees from the fast
+read RPC in parallel with encryption, so tapping Pay goes encrypt,
+then straight to the wallet sign popup with no estimateGas, nonce or
+fee roundtrips through the wallet provider first. Receipt polling is
+700ms instead of the ethers default 4s. Setup signs mint, approve and
+wrap back to back with explicit nonces and waits once at the end.
+Reads fall back across three public BSC testnet endpoints, first
+answer wins. History backfill uses publicnode, the only tested
+endpoint that serves eth_getLogs.
+
+What remains slow is FHE itself: single-threaded WASM encryption
+plus the Zama relayer input-proof job runs roughly 10 to 30 seconds
+in a desktop browser and can approach a minute on a phone. A
+COEP-isolated iframe cannot restore multithreading, cross-origin
+isolation is a top-level page property and a subframe cannot be
+isolated inside a non-isolated parent, and COEP on the parent breaks
+Privy email signup. Prewarm removes init and key fetch from the tap,
+the encrypt and relayer wait is the floor until Zama ships a faster
+path. Gas is sponsored through the in-app faucet above.
 
 ## Email sign up, Privy underneath
 

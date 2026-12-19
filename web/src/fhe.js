@@ -12,7 +12,9 @@ import { ethers } from "ethers";
 import { CONFIG } from "./config.js";
 
 let clientPromise = null;
+let fheReadyAt = 0;
 const permitCache = new Map();
+const keyPairCache = new Map();
 
 export function getFhevmClient(readProvider) {
   if (!clientPromise) {
@@ -32,11 +34,33 @@ export function getFhevmClient(readProvider) {
         },
       });
     })();
+    clientPromise.then(() => { fheReadyAt = Date.now(); }).catch(() => {});
     // Allow a retry if init fails (flaky RPC / relayer).
     clientPromise.catch(() => { clientPromise = null; });
   }
   return clientPromise;
 }
+
+/**
+ * Prewarm: download SDK + WASM, init runtime, fetch FHE keys, and
+ * pre-generate a transport key pair, all before the user taps Pay or
+ * Reveal. Without this, first encrypt pays init + key fetch on top of
+ * the relayer input-proof job, and the sign popup appears late.
+ * Safe to call repeatedly; failures are swallowed and retried on use.
+ */
+export function prewarmFhe(readProvider) {
+  const started = Date.now();
+  return getFhevmClient(readProvider)
+    .then(async (fhevm) => {
+      if (!keyPairCache.has("shared")) {
+        keyPairCache.set("shared", await fhevm.generateTransportKeyPair().catch(() => null));
+      }
+      return { ready: true, ms: Date.now() - started };
+    })
+    .catch(() => ({ ready: false, ms: Date.now() - started }));
+}
+
+export function fheIsReady() { return fheReadyAt > 0; }
 
 /** Encrypt uint64 amounts (BigInt, token base units) for PryvaPay. */
 export async function encryptAmounts(readProvider, amounts, userAddress) {
@@ -61,7 +85,10 @@ export async function decryptHandle(readProvider, signer, contractAddress, handl
   const cacheKey = `${signerAddress.toLowerCase()}:${contractAddress.toLowerCase()}`;
 
   if (!permitCache.has(cacheKey)) {
-    const transportKeyPair = await fhevm.generateTransportKeyPair();
+    const transportKeyPair = keyPairCache.get("shared") || await fhevm.generateTransportKeyPair();
+    keyPairCache.delete("shared");
+    // Pre-generate the next pair in the background for the next reveal.
+    fhevm.generateTransportKeyPair().then((kp) => keyPairCache.set("shared", kp)).catch(() => {});
     const signedPermit = await fhevm.signLegacyDecryptionPermit({
       contractAddresses: [contractAddress],
       startTimestamp: Math.floor(Date.now() / 1000),
@@ -87,7 +114,7 @@ export async function decryptHandle(readProvider, signer, contractAddress, handl
     } catch (e) {
       lastErr = e;
       if (/not authorized/i.test(e?.message || "")) throw e; // ACL denial is final
-      await new Promise((r) => setTimeout(r, 5000));
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
     }
   }
   throw lastErr;

@@ -2,7 +2,6 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import "./app.css";
-import { initApp } from "./app.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -26,7 +25,11 @@ function route() {
   payView.hidden = !isPay;
   if (isPay) {
     if (!wasPay) jumpToTop();
-    if (!appStarted) { appStarted = true; initApp(); }
+    if (!appStarted) {
+      appStarted = true;
+      // App + ethers chunk loads only on the pay page, landing stays light.
+      import("./app.js").then((m) => m.initApp()).catch((e) => console.error("app load", e));
+    }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
     document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   } else {
@@ -170,3 +173,10 @@ document.querySelectorAll(".billing").forEach((b) => b.addEventListener("click",
 }));
 
 route();
+
+// Preload the pay app chunk when intent is clear, so the click feels instant.
+for (const el of document.querySelectorAll('a[href="#/pay"], a[href^="#/pay?"]')) {
+  const preload = () => { import("./app.js").catch(() => {}); };
+  el.addEventListener("pointerenter", preload, { once: true });
+  el.addEventListener("touchstart", preload, { once: true, passive: true });
+}

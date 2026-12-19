@@ -84,8 +84,16 @@ function Bridge({ bridge }) {
 
     (async () => {
       try {
-        try { await wallet.switchChain(CONFIG.chainId); } catch { /* already on chain, or provider switch below */ }
+        // Prewarm the embedded wallet provider immediately on session
+        // restore so the first sign popup is not paying iframe/provider
+        // startup. Skip switchChain entirely when already on BSC testnet.
         const eip1193 = await wallet.getEthereumProvider();
+        const chainHex = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
+        if (!chainHex || parseInt(chainHex, 16) !== CONFIG.chainId) {
+          try { await wallet.switchChain(CONFIG.chainId); } catch { /* provider switch below */ }
+        }
+        // Warm the signing path with a harmless read.
+        eip1193.request({ method: "eth_accounts" }).catch(() => {});
         await bridge.connectWithProvider(eip1193, {
           source: "privy",
           address: wallet.address,

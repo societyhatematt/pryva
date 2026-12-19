@@ -7,6 +7,13 @@ export const CONFIG = {
   chainName: "BNB Smart Chain Testnet",
   nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
   rpcUrl: "https://bsc-testnet-dataseed.bnbchain.org",
+  // Read fallbacks, fastest first in 2026-12-19 bench (dataseed ~70ms
+  // eth_call, s2 seed ~78ms, publicnode ~76ms but slower blocks).
+  rpcUrls: [
+    "https://bsc-testnet-dataseed.bnbchain.org",
+    "https://data-seed-prebsc-1-s2.bnbchain.org:8545",
+    "https://bsc-testnet-rpc.publicnode.com",
+  ],
   // The dataseed RPC rejects eth_getLogs, publicnode serves them.
   // Used only for onchain history backfill.
   logsRpcUrl: "https://bsc-testnet-rpc.publicnode.com",

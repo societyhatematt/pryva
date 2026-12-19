@@ -1,3 +1,5 @@
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import "./app.css";
 import { initApp } from "./app.js";
@@ -59,7 +61,6 @@ document.getElementById("hero-reveal")?.addEventListener("click", (e) => {
 });
 setTimeout(() => {
   document.getElementById("gauge-fill").style.width = "100%";
-  document.getElementById("proof-bar-fill").style.width = "78%";
   const num = document.getElementById("gauge-num");
   const start = performance.now();
   const tick = (now) => {
@@ -86,12 +87,6 @@ function pushFeed() {
 }
 pushFeed(); pushFeed(); pushFeed();
 if (!reduced) setInterval(pushFeed, 2600);
-
-/* marquee: slow constant drift (CSS), never reacts to scroll */
-const track = document.getElementById("marquee-track");
-const words = ["Pay by handle", "Salaries sealed", "Income proof", "Auditor reveal", "Escrow for unclaimed handles", "Zama FHE"];
-const strip = words.map((w) => `<span><b>✦</b> ${w}</span>`).join("");
-track.innerHTML = strip + strip;
 
 /* pinned 01/02/03 story */
 const story = document.getElementById("story");

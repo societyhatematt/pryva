@@ -4,7 +4,8 @@
 import { ethers } from "ethers";
 import { CONFIG, txUrl } from "./config.js";
 import { PRYVA_ABI, USDC_ABI, C_USDC_ABI } from "./abi.js";
-import { encryptAmounts, decryptHandle, clearPermitCache } from "./fhe.js";
+import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache } from "./fhe.js";
+import { normalizeHandle, validHandle } from "./validation.js";
 
 const $ = (id) => document.getElementById(id);
 const readProvider = new ethers.JsonRpcProvider(CONFIG.rpcUrl);
@@ -23,8 +24,6 @@ const privyConfigured = Boolean(CONFIG.privyAppId);
 const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
 const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals);
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const normalizeHandle = (v) => v.trim().toLowerCase().replace(/^@+/, "");
-const validHandle = (h) => /^[a-z0-9][a-z0-9._-]{1,31}$/.test(h);
 const memoHash = (note) => ethers.keccak256(ethers.toUtf8Bytes(note || "pryva payment"));
 
 function toast(msg, isError = false) {
@@ -50,6 +49,11 @@ function friendlyError(e) {
   if (/HandleTaken/.test(m)) return "That handle is already claimed.";
   if (/AlreadyHasHandle/.test(m)) return "This wallet already has a handle.";
   if (/NothingPending/.test(m)) return "Nothing escrowed for your handle yet.";
+  if (/EscrowRefundTooEarly/.test(m)) return "This escrow can be refunded after 30 days if the handle stays unclaimed.";
+  if (/EscrowNotRefundable/.test(m)) return "This payment cannot be refunded. It may already be claimed or refunded.";
+  if (/NotEscrowSender/.test(m)) return "Only the sender can refund this escrowed payment.";
+  if (/NotPaymentParty/.test(m)) return "Only the sender or receiver can share this payslip.";
+  if (/NotRunEmployer/.test(m)) return "Only the employer can share this payroll run total.";
   if (/not authorized/i.test(m)) return "Not authorized, only the sender and receiver can reveal this amount.";
   if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim free tBNB in the faucet bar above.";
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
@@ -101,7 +105,8 @@ function refreshButtons() {
   const on = !!account;
   for (const id of ["btn-register", "btn-claim", "btn-fund", "btn-operator", "btn-pay",
     "btn-payroll", "btn-reveal-payslip", "btn-reveal-run", "btn-proof",
-    "btn-reveal-earned", "btn-reveal-balance"]) {
+    "btn-reveal-earned", "btn-reveal-balance", "btn-threshold-proof",
+    "btn-reveal-threshold", "btn-share-payslip", "btn-share-run", "btn-refund"]) {
     $(id).disabled = !on || busy;
   }
   $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
@@ -150,7 +155,8 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   signer = await provider.getSigner(account);
   connectionSource = source;
   clearPermitCache();
-  $("wallet-address").textContent = account;
+  $("wallet-address").textContent = short(account);
+  $("wallet-address").title = account;
   $("input-faucet-address").value = account;
   setStep("connect", true);
   logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
@@ -355,6 +361,8 @@ async function pay() {
     Payment ID <strong>${paymentId}</strong> · <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a><br>
     <span class="fine">What the chain sees: ciphertext. What @${handle} sees: the amount, after they reveal it.</span>`;
   $("input-payment-id").value = paymentId;
+  $("input-disclosure-payment-id").value = paymentId;
+  $("input-refund-id").value = paymentId;
   toast(`Paid @${handle} privately`);
 }
 
@@ -398,7 +406,7 @@ async function runPayroll() {
     ${handles.map((h, i) => `@${h} · payment ${ids[i]}`).join("<br>")}<br>
     <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a>
     <span class="fine">Each person can reveal only their own salary. You can reveal the run total.</span>`;
-  if (runId) $("input-run-id").value = runId;
+  if (runId) { $("input-run-id").value = runId; $("input-audit-run-id").value = runId; }
   toast("Payroll sent, salaries sealed");
 }
 
@@ -447,6 +455,87 @@ async function revealEarned() {
   const box = $("proof-result");
   box.hidden = false;
   box.innerHTML = `Your lifetime earnings on Pryva<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
+}
+
+
+function auditorAddress(inputId) {
+  const auditor = $(inputId).value.trim();
+  if (!ethers.isAddress(auditor)) throw new Error("Enter a valid auditor address (0x…).");
+  return auditor;
+}
+
+async function sharePayslip() {
+  const auditor = auditorAddress("input-disclosure-auditor");
+  const id = $("input-disclosure-payment-id").value;
+  if (id === "") throw new Error("Enter a payment ID.");
+  const { pryva } = contracts();
+  const receipt = await sendTx(`Share payment ${id} with ${short(auditor)}`, pryva.grantPaymentDisclosure(BigInt(id), auditor));
+  const box = $("auditor-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Payslip shared.</strong> ${short(auditor)} can reveal payment ${id} only. No other payment or balance is exposed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
+  toast("Payslip shared with auditor");
+}
+
+async function shareRunTotal() {
+  const auditor = auditorAddress("input-disclosure-auditor");
+  const id = $("input-audit-run-id").value;
+  if (id === "") throw new Error("Enter a payroll run ID.");
+  const { pryva } = contracts();
+  const receipt = await sendTx(`Share run ${id} total with ${short(auditor)}`, pryva.grantRunAudit(BigInt(id), auditor));
+  const box = $("auditor-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Run total shared.</strong> ${short(auditor)} can reveal the total for run ${id}. Individual salaries stay sealed. <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
+  toast("Run total shared with auditor");
+}
+
+async function createThresholdProof() {
+  const auditor = auditorAddress("input-auditor");
+  const threshold = parseAmt($("input-threshold").value || "0");
+  if (threshold < 0n) throw new Error("Enter a threshold of zero or more.");
+  const { pryva } = contracts();
+  const receipt = await sendTx(
+    `Prove earnings of at least ${fmt(threshold)} to ${short(auditor)}`,
+    pryva.proveIncomeAtLeast(threshold, auditor),
+  );
+  const iface = new ethers.Interface(PRYVA_ABI);
+  let proofId = null;
+  for (const log of receipt.logs) {
+    try {
+      const ev = iface.parseLog(log);
+      if (ev?.name === "ThresholdProofCreated") proofId = Number(ev.args.proofId);
+    } catch { /* other contracts' logs */ }
+  }
+  if (proofId !== null) $("input-proof-id").value = proofId;
+  const box = $("proof-result");
+  box.hidden = false;
+  box.innerHTML = `<strong>Threshold proof ${proofId} created.</strong><br>
+    ${short(auditor)} can reveal only whether you earned at least ${fmt(threshold)} ${CONFIG.tokenSymbol}. Your exact total stays hidden.
+    <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
+  toast("Threshold proof created");
+}
+
+async function revealThresholdProof() {
+  const id = $("input-proof-id").value;
+  if (id === "") throw new Error("Enter a threshold proof ID.");
+  const [meta, handle] = await Promise.all([
+    pryvaRead.thresholdProofs(BigInt(id)),
+    pryvaRead.thresholdProofResult(BigInt(id)),
+  ]);
+  const result = await decryptBoolHandle(readProvider, signer, CONFIG.pryvaPay, handle);
+  const box = $("proof-result");
+  box.hidden = false;
+  box.innerHTML = `Threshold proof ${id}: earned at least ${fmt(meta.threshold)} ${CONFIG.tokenSymbol}<br>
+    <span class="big-amount">${result ? "True" : "False"}</span><br>
+    <span class="fine">Earner ${short(meta.earner)}. Exact earnings were not revealed.</span>`;
+}
+
+async function refundEscrow() {
+  const id = $("input-refund-id").value;
+  if (id === "") throw new Error("Enter an escrow payment ID.");
+  const { pryva } = contracts();
+  const receipt = await sendTx(`Refund escrow payment ${id}`, pryva.refundEscrow(BigInt(id)));
+  toast("Escrow refunded to your confidential balance");
+  logActivity(`Escrow payment ${id} refunded, <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">view tx</a>`);
 }
 
 /* ---------------- faucet ---------------- */
@@ -536,6 +625,11 @@ export function initApp() {
   $("btn-reveal-run").addEventListener("click", (e) => run(e.currentTarget, "Decrypting total", revealRun));
   $("btn-proof").addEventListener("click", (e) => run(e.currentTarget, "Granting proof", grantProof));
   $("btn-reveal-earned").addEventListener("click", (e) => run(e.currentTarget, "Decrypting", revealEarned));
+  $("btn-threshold-proof").addEventListener("click", (e) => run(e.currentTarget, "Creating proof", createThresholdProof));
+  $("btn-reveal-threshold").addEventListener("click", (e) => run(e.currentTarget, "Decrypting result", revealThresholdProof));
+  $("btn-share-payslip").addEventListener("click", (e) => run(e.currentTarget, "Sharing payslip", sharePayslip));
+  $("btn-share-run").addEventListener("click", (e) => run(e.currentTarget, "Sharing run total", shareRunTotal));
+  $("btn-refund").addEventListener("click", (e) => run(e.currentTarget, "Refunding escrow", refundEscrow));
 
   let debounce;
   $("input-handle").addEventListener("input", () => {

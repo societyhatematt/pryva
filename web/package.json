@@ -1,8 +1,10 @@
 {
   "dependencies": {
     "@fhevm/sdk": "0.14.10",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@privy-io/react-auth": "3.54.0",
-    "@stripe/stripe-js": "1.54.2",
+    "@stripe/stripe-js": "^1.54.2",
     "ethers": "^6.13.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

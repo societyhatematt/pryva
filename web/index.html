@@ -81,16 +81,10 @@
                 <ul class="feed" id="payout-feed"></ul>
               </div>
             </div>
-            <div class="proof-float" id="proof-float">
-              <strong>Income proof shared</strong>
-              <small>only with your chosen verifier</small>
-              <div class="proof-bar"><div id="proof-bar-fill"></div></div>
-            </div>
           </div>
         </div>
       </section>
 
-      <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee-track"></div></div>
 
       <!-- Story 01/02/03 -->
       <section class="story" id="story">
@@ -116,7 +110,7 @@
       </section>
 
       <section class="statement">
-        <h2 class="reveal">Your salary is<br />nobody's business.</h2>
+        <h2 class="reveal">Privacy</h2>
         <div class="stats">
           <div class="stat reveal"><strong data-count="0">0</strong><span>amounts visible onchain</span></div>
           <div class="stat reveal"><strong><span data-count="100">0</span>%</strong><span>of salaries sealed by default</span></div>
@@ -127,7 +121,7 @@
       <!-- How it works -->
       <section class="section" id="how">
         <p class="eyebrow reveal">How it works</p>
-        <h2 class="reveal">Three steps. No wallet addresses to swap.</h2>
+        <h2 class="reveal">How it works</h2>
         <div class="cards-3">
           <article class="card reveal"><span class="card-num">1</span><h3>Enter a handle and amount</h3><p>Type @theirhandle, the amount, and an optional note. If they haven't claimed the handle yet, the payment waits in escrow.</p></article>
           <article class="card reveal"><span class="card-num">2</span><h3>The amount is encrypted and sent</h3><p>Your browser encrypts the amount with Zama FHE. Onchain, it's ciphertext. The chain moves money it cannot read.</p></article>
@@ -138,7 +132,7 @@
       <!-- Individuals / showcase -->
       <section class="section" id="individuals">
         <p class="eyebrow reveal">For individuals</p>
-        <h2 class="reveal">Tips, invoices, creator payments.</h2>
+        <h2 class="reveal">For individuals</h2>
         <div class="tabs reveal" role="tablist">
           <button class="tab active" data-tab="0" role="tab">Pay by handle</button>
           <button class="tab" data-tab="1" role="tab">Run team payroll</button>
@@ -147,7 +141,7 @@
         <div class="tab-panels reveal">
           <div class="tab-panel active"><h3>Pay anyone you can name</h3><p>Designer did great work? Pay @designer. No address book, no “send me your wallet”, no public record of what you paid them.</p><a class="text-link" href="#/pay">Try a private payment →</a></div>
           <div class="tab-panel"><h3>One run, every salary sealed</h3><p>Add your team by handle, set amounts, approve once. Each person sees their own payslip. Coworkers never see each other's pay.</p><a class="text-link" href="#/pay">Open payroll →</a></div>
-          <div class="tab-panel"><h3>Share earnings with one verifier</h3><p>Share an income proof with a landlord, lender or brand. They see an exact snapshot of your lifetime earnings. Nobody else does.</p><a class="text-link" href="#/pay">Create a proof →</a></div>
+          <div class="tab-panel"><h3>Share earnings with one verifier</h3><p>Prove to a landlord, lender or brand that you earned at least a threshold. They decrypt true or false, never the exact total.</p><a class="text-link" href="#/pay">Create a proof →</a></div>
         </div>
         <div class="slide-row-wrap"><div class="slide-row" id="slide-row">
           <article class="use-card"><h3>Creator tips</h3><p>Supporters pay your handle. Your income stays yours.</p></article>
@@ -161,7 +155,7 @@
       <!-- Teams -->
       <section class="section" id="teams">
         <p class="eyebrow reveal">For teams</p>
-        <h2 class="reveal">Payroll your team can't compare.</h2>
+        <h2 class="reveal">For teams</h2>
         <div class="bento">
           <article class="card bento-wide reveal"><h3>Batch payroll, one approval</h3><p>Up to ten people per run today, each amount encrypted separately, one transaction. The run total is visible only to you, and an auditor you choose.</p>
             <ul class="salary-list assemble">
@@ -180,20 +174,20 @@
       <section class="section proof-section" id="proof">
         <div class="proof-copy reveal">
           <p class="eyebrow dark">Income proof</p>
-          <h2>Prove what you earned.<br />Choose who sees it.</h2>
-          <p>Rent, visas, loans, brand deals, they ask what you earn. Today Pryva shares an exact snapshot of your lifetime earnings with one verifier you choose, and nobody else. Threshold proofs that hide the exact total are on the roadmap.</p>
-          <p class="fine">Roadmap preview: threshold proof</p>
-          <div class="thresholds" role="group" aria-label="Roadmap threshold proof preview">
+          <h2>Income proof</h2>
+          <p>Rent, visas, loans, brand deals, they ask what you earn. Pryva proves you earned at least a threshold with an encrypted comparison. Your chosen verifier decrypts only true or false. The exact total stays hidden.</p>
+          <p class="fine">Live threshold proof</p>
+          <div class="thresholds" role="group" aria-label="Threshold proof amount">
             <button class="threshold" data-threshold="500">$500</button>
             <button class="threshold active" data-threshold="1000">$1,000</button>
             <button class="threshold" data-threshold="2500">$2,500</button>
           </div>
         </div>
         <div class="proof-card reveal">
-          <small>Roadmap preview · Income proof · @mattdreams</small>
+          <small>Threshold income proof · @mattdreams</small>
           <strong id="proof-headline">Earned over $1,000</strong>
           <div class="proof-bar big"><div id="proof-bar-big"></div></div>
-          <p>Preview only. Today the verifier you choose sees the exact lifetime total. Your balance stays hidden from everyone else, and sender addresses stay public.</p>
+          <p>The verifier you choose sees only whether the threshold is met. Your exact earnings and balance stay hidden, and sender addresses stay public.</p>
           <a class="btn btn-dark" href="#/pay">Create your proof</a>
         </div>
       </section>
@@ -201,19 +195,19 @@
       <!-- Security -->
       <section class="section" id="security">
         <p class="eyebrow reveal">Security</p>
-        <h2 class="reveal">Encrypted amounts. Honest limits.</h2>
+        <h2 class="reveal">Security</h2>
         <div class="cards-3">
           <article class="card reveal"><h3>What stays private</h3><p>Amounts, balances, salaries and payslips. They're FHE ciphertext onchain, the network computes on them without decrypting.</p></article>
           <article class="card reveal"><h3>What stays public</h3><p>Addresses, handles and timing. Pryva hides what you earn, not that a payment happened. We won't pretend otherwise.</p></article>
-          <article class="card reveal"><h3>Selective disclosure</h3><p>You decide who sees what: one payslip to one auditor, a run total for records, an income snapshot for a landlord. Nothing more.</p></article>
+          <article class="card reveal"><h3>Selective disclosure</h3><p>You decide who sees what: one payslip to one auditor, a run total for records, a threshold income proof for a landlord. Nothing more.</p></article>
         </div>
-        <p class="honest reveal">Pryva is live on BSC testnet with test tokens. No real funds move yet. Contract: <a class="text-link" href="https://testnet.bscscan.com/address/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac" target="_blank" rel="noreferrer">0xeD54…0Dac on BscScan</a>.</p>
+        <p class="honest reveal">Pryva is live on BSC testnet with test tokens. No real funds move yet. Contract: <a class="text-link" href="https://testnet.bscscan.com/address/0xa0D88c87CddFA9f6C631196E1f065F274a750Fba" target="_blank" rel="noreferrer">0xa0D8…0Fba on BscScan</a>.</p>
       </section>
 
       <!-- Pricing -->
       <section class="section" id="pricing">
         <p class="eyebrow reveal">Pricing</p>
-        <h2 class="reveal">Simple, when we charge.</h2>
+        <h2 class="reveal">Pricing</h2>
         <p class="sub reveal">Illustrative pricing. Testnet is free.</p>
         <div class="billing-toggle reveal">
           <button class="billing active" data-billing="monthly">Monthly</button>
@@ -229,7 +223,7 @@
       <!-- FAQ -->
       <section class="section" id="faq">
         <p class="eyebrow reveal">FAQ</p>
-        <h2 class="reveal">Questions, answered plainly.</h2>
+        <h2 class="reveal">FAQ</h2>
         <div class="faq-list reveal">
           <details><summary>Is this real money?</summary><p>No. Pryva runs on BSC testnet with test tokens while we build. The encryption and contracts are real; the money isn't, yet.</p></details>
           <details><summary>Who can see my amount?</summary><p>You and the person who paid you. Amounts are encrypted with Zama FHE, and decryption rights are granted per payment, an outsider who tries is rejected.</p></details>
@@ -323,6 +317,11 @@
           <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
           <button class="btn btn-outline btn-block" id="btn-claim" disabled>Claim escrowed payments</button>
           <p class="fine">Paid before you joined? Claim pulls escrowed funds to your wallet, still encrypted.</p>
+          <label>Escrow payment ID to refund
+            <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
+          </label>
+          <button class="btn btn-ghost btn-block" id="btn-refund" disabled>Refund unclaimed escrow after 30 days</button>
+          <p class="fine">Senders can reclaim a payment if the handle is still unclaimed after 30 days. The amount stays encrypted.</p>
         </section>
 
         <section class="card app-card" id="card-fund">
@@ -389,14 +388,43 @@
         </section>
 
         <section class="card app-card" id="card-proof">
-          <h2>Income proof</h2>
-          <p>Share a snapshot of your lifetime earnings with one address. Future earnings stay private.</p>
+          <h2>Threshold income proof</h2>
+          <p>Prove you earned at least a threshold. The verifier decrypts only true or false, never your exact total. You can also share an exact snapshot if you choose.</p>
           <label>Auditor / landlord address
             <input id="input-auditor" type="text" placeholder="0x…" autocomplete="off" />
           </label>
-          <button class="btn btn-lime btn-block" id="btn-proof" disabled>Grant income proof</button>
+          <label>Threshold (cUSDC)
+            <input id="input-threshold" type="number" min="0" step="any" value="200" />
+          </label>
+          <button class="btn btn-lime btn-block" id="btn-threshold-proof" disabled>Create threshold proof</button>
+          <button class="btn btn-outline btn-block" id="btn-proof" disabled>Share exact earnings snapshot</button>
           <button class="btn btn-outline btn-block" id="btn-reveal-earned" disabled>Reveal my lifetime earnings</button>
+          <label>Threshold proof ID to reveal
+            <input id="input-proof-id" type="number" min="0" step="1" placeholder="0" />
+          </label>
+          <button class="btn btn-ghost btn-block" id="btn-reveal-threshold" disabled>Reveal threshold result</button>
           <div class="result" id="proof-result" hidden></div>
+        </section>
+
+        <section class="card app-card app-card-wide" id="card-auditor">
+          <h2>Auditor access</h2>
+          <p>Share exactly one thing with one auditor. A payslip grant opens only that payment. A run grant opens only the payroll total, never individual salaries.</p>
+          <div class="form-row">
+            <label>Auditor address
+              <input id="input-disclosure-auditor" type="text" placeholder="0x…" autocomplete="off" />
+            </label>
+            <label>Payment ID
+              <input id="input-disclosure-payment-id" type="number" min="0" step="1" placeholder="0" />
+            </label>
+          </div>
+          <button class="btn btn-lime btn-block" id="btn-share-payslip" disabled>Share this payslip with auditor</button>
+          <div class="form-row">
+            <label>Payroll run ID
+              <input id="input-audit-run-id" type="number" min="1" step="1" placeholder="1" />
+            </label>
+          </div>
+          <button class="btn btn-outline btn-block" id="btn-share-run" disabled>Share run total with auditor</button>
+          <div class="result" id="auditor-result" hidden></div>
         </section>
       </div>
 

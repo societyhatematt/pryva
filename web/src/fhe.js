@@ -93,6 +93,12 @@ export async function decryptHandle(readProvider, signer, contractAddress, handl
   throw lastErr;
 }
 
+/** Decrypt an ebool handle. Only true or false comes back, nothing else. */
+export async function decryptBoolHandle(readProvider, signer, contractAddress, handle) {
+  const value = await decryptHandle(readProvider, signer, contractAddress, handle);
+  return value !== 0n;
+}
+
 export function clearPermitCache() {
   permitCache.clear();
 }

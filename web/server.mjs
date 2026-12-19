@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ethers } from "ethers";
+import { FaucetRateLimiter } from "./faucet-rate-limit.mjs";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "dist");
 const port = Number(process.env.PORT || 4173);
@@ -19,8 +20,7 @@ const dispenser = faucetKey ? new ethers.Wallet(faucetKey, provider) : null;
 
 // In-memory rate limits. They reset when the server restarts, which is
 // acceptable for a testnet demo faucet holding a small balance.
-const byAddress = new Map();
-const byIp = new Map();
+const rateLimiter = new FaucetRateLimiter(cooldownMs);
 let sendQueue = Promise.resolve();
 
 const mime = {
@@ -83,15 +83,10 @@ async function handleFaucetPost(req, res) {
   const ip = clientIp(req);
   const now = Date.now();
 
-  const lastAddress = byAddress.get(address.toLowerCase());
-  if (lastAddress && now - lastAddress < cooldownMs) {
-    const hours = Math.ceil((cooldownMs - (now - lastAddress)) / 3600000);
-    return sendJson(res, 429, { error: `This address already claimed. Try again in about ${hours}h.` });
-  }
-  const lastIp = byIp.get(ip);
-  if (lastIp && now - lastIp < cooldownMs) {
-    const hours = Math.ceil((cooldownMs - (now - lastIp)) / 3600000);
-    return sendJson(res, 429, { error: `This network already claimed. Try again in about ${hours}h.` });
+  const limit = rateLimiter.check(address, ip, now);
+  if (!limit.ok) {
+    const who = limit.reason === "address" ? "This address" : "This network";
+    return sendJson(res, 429, { error: `${who} already claimed. Try again in about ${limit.retryHours}h.` });
   }
 
   // Serialize sends so concurrent claims cannot reuse a nonce.
@@ -107,8 +102,7 @@ async function handleFaucetPost(req, res) {
 
   try {
     const hash = await job;
-    byAddress.set(address.toLowerCase(), now);
-    byIp.set(ip, now);
+    rateLimiter.record(address, ip, now);
     return sendJson(res, 200, {
       ok: true,
       address,

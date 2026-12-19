@@ -4,6 +4,7 @@
 
 Live: https://pryva-production.up.railway.app
 
+
 ## Look
 
 ![Pryva logo: lime ribbon P and Pryva wordmark](assets/pryva-logo.jpg)
@@ -42,6 +43,9 @@ clearly labelled demo mode and sends nothing.
    else's payment ID. It refuses.
 7. Run payroll for two or three handles in one transaction and reveal
    only your own salary and the employer run total.
+8. In Auditor access, share one payslip or the run total with an
+   auditor address. In Threshold income proof, create a proof for a
+   threshold and reveal it as the auditor. Only true or false shows.
 
 ## Screenshots
 
@@ -49,7 +53,7 @@ clearly labelled demo mode and sends nothing.
 
 ![Pryva pay page](docs/screenshots/pay-page.png)
 
-![Receiver reveals a payslip amount of 10.0 cUSDC test](docs/screenshots/payslip-revealed.png)
+![Threshold income proof and auditor access cards](docs/screenshots/auditor-threshold.png)
 
 <img src="docs/screenshots/mobile-landing.png" alt="Pryva landing page on mobile" width="360" />
 
@@ -60,13 +64,15 @@ from deployer `0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332`.
 
 | What | Address |
 | --- | --- |
-| PryvaPay | [`0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac`](https://testnet.bscscan.com/address/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac) |
+| PryvaPay v2 (live) | [`0xa0D88c87CddFA9f6C631196E1f065F274a750Fba`](https://testnet.bscscan.com/address/0xa0D88c87CddFA9f6C631196E1f065F274a750Fba) |
+| PryvaPay v1 (superseded) | [`0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac`](https://testnet.bscscan.com/address/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac) |
 | cUSDCMock (ERC-7984 settlement token) | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 | USDCMock (wrap underlying) | [`0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`](https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC) |
 | Deployer | [`0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332`](https://testnet.bscscan.com/address/0xDde53F19af545CD2bBe4aBdbb2cfF59928a6e332) |
 
-PryvaPay source is verified on Sourcify (creation and runtime match,
-solc 0.8.27): https://sourcify.dev/server/v2/contract/97/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac
+PryvaPay v2 source is verified on Sourcify with an exact creation and
+runtime match (solc 0.8.28, pinned in `package.json`):
+https://sourcify.dev/server/v2/contract/97/0xa0D88c87CddFA9f6C631196E1f065F274a750Fba
 
 cUSDCMock and USDCMock are Zama's official mocks on BSC testnet. There
 is no official cUSDT mock on BSC testnet, so settlement uses cUSDCMock
@@ -75,20 +81,22 @@ and the demo says so. The FHE relayer is
 
 ## Live demo transactions
 
-Broadcast on 19 December 2026 on BSC testnet by `scripts/e2e.mjs`. Every
-check passed. Amounts below are test cUSDCMock (6 decimals). The full
-list, including registration, mint, wrap and approval transactions, is in
-`e2e-results.json`.
+Broadcast on 19 December 2026 on BSC testnet by `scripts/e2e-v2.mjs`
+against PryvaPay v2. Every check passed. Amounts are test cUSDCMock
+(6 decimals). The full list is in `e2e-results-v2.json`. The v1 demo
+transactions remain in `e2e-results.json`.
 
 | Step | Result | Transaction |
 | --- | --- | --- |
-| Pay `@mattdreams` 250, sealed | Receiver decrypted payslip, balance and lifetime earnings: 250 each. An outsider's decrypt was rejected as not authorized. | [`0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0`](https://testnet.bscscan.com/tx/0xc0b2ea53d314ecbf57c3559f601b9bf96c6016ca6113009b68651c74ac6eedb0) |
-| Pay unclaimed `@pryva-ghost` 75, sealed | Funds escrowed in PryvaPay under the handle hash. | [`0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d`](https://testnet.bscscan.com/tx/0x0296ef9b0ebf65739d2a8919c823a835aa86b9c22cf3804495332f7727b0539d) |
-| `@pryva-ghost` registers and claims | `claimPending()` paid out the escrow; balance decrypted to 75. | [`0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485`](https://testnet.bscscan.com/tx/0xecadbd6f2b948fa697706b6e0c5712fba3e5622d00330631ea586266c45b5485) |
-| Payroll: designer 300, editor 200, dev 450 | One transaction, one input proof. Each employee decrypted only their own salary. The employer decrypted the run total: 950. A coworker decrypting another salary was rejected. | [`0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013`](https://testnet.bscscan.com/tx/0x009d7f3da645e1c31535b284aa291e880de849fc77f747c0bb7ab9f16d095013) |
-| Browser wallet payment to `@mattdreams`, 10 sealed | Paid from the live pay page in headless Chromium with an injected EIP-1193 wallet on 2026-12-19. Receiver revealed the payslip as 10.0 cUSDC test and revealed the confidential balance. Zero console errors. | [`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99) |
+| Pay receiver 250, sealed | Receiver decrypted payslip and lifetime earnings: 250 each. An outsider decrypt was rejected. | [`0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98`](https://testnet.bscscan.com/tx/0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98) |
+| Pay unclaimed handle 75, sealed, then claim | Escrowed under the handle hash. After registering and claiming, the receiver decrypted the balance increase and the original escrowed payslip: 75. | [`0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b`](https://testnet.bscscan.com/tx/0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b) |
+| Payroll: designer 300, editor 200, dev 450 | One transaction, one input proof. Each employee decrypted only their own salary. Employer decrypted run total 950. Coworker decrypt rejected. | [`0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000`](https://testnet.bscscan.com/tx/0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000) |
+| Auditor disclosure | Auditor decrypted the one disclosed payslip, 250, and the payroll run total, 950. The same auditor could not decrypt an individual salary. | [`0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4`](https://testnet.bscscan.com/tx/0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4) |
+| Threshold proof, at least 200 | Receiver lifetime earnings were 250. Auditor decrypted the encrypted comparison result: true. Exact total hidden. | [`0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777`](https://testnet.bscscan.com/tx/0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777) |
+| Threshold proof, at least 300 | Auditor decrypted false. An outsider decrypt of the threshold proof was rejected. | [`0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477`](https://testnet.bscscan.com/tx/0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477) |
+| Escrow refund guard | A payment to an unclaimed handle cannot be refunded before 30 days. The guard check passed onchain. | [`0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479`](https://testnet.bscscan.com/tx/0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479) |
 
-Total gas burned across the end-to-end run: 0.000521 tBNB.
+Total gas burned across the v2 end-to-end run: 0.0006688122 tBNB.
 
 ## Quickstart
 
@@ -100,7 +108,7 @@ npm install --legacy-peer-deps
 npm run compile
 ```
 
-That compiles `contracts/PryvaPay.sol` with solc 0.8.27. It does not call
+That compiles `contracts/PryvaPay.sol` with solc 0.8.28. It does not call
 a chain and does not spend anything.
 
 For the website:
@@ -124,7 +132,7 @@ From a checkout:
    contract compiles clean. No chain call, no spend.
 
 2. Open the PryvaPay address on
-   [BscScan testnet](https://testnet.bscscan.com/address/0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac).
+   [BscScan testnet](https://testnet.bscscan.com/address/0xa0D88c87CddFA9f6C631196E1f065F274a750Fba).
    Confirm the contract exists on chain 97. Read-only, no spend.
 
 3. Open the four demo transactions in the table above. Confirm each
@@ -142,13 +150,15 @@ From a checkout:
    is clearly labelled demo mode. No spend.
 
 6. Confirm `web/src/config.js` points at the live addresses in the table
-   above: PryvaPay `0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac`,
+   above: PryvaPay v2 `0xa0D88c87CddFA9f6C631196E1f065F274a750Fba`,
    cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`, USDCMock
    `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`, chain 97. No spend.
 
-7. Read `e2e-results.json`. Confirm every check is `"ok": true`,
-   including the two rejected decrypts: an outsider cannot decrypt a
-   payslip, and an employee cannot decrypt a coworker's salary. No
+7. Read `e2e-results-v2.json`. Confirm every check is `"ok": true`,
+   including the rejected decrypts: an outsider cannot decrypt a
+   payslip or a threshold proof, an employee cannot decrypt a
+   coworker's salary, and an auditor with the run total cannot
+   decrypt an individual salary. No
    spend.
 
 8. Optional, spends testnet tBNB: connect a browser wallet holding
@@ -157,7 +167,7 @@ From a checkout:
    (FHE key fetch plus relayer input proof); the UI shows progress. The
    receiver reveals the amount from the same pay page.
 
-9. Optional, spends testnet tBNB: `npm run e2e` re-runs the full loop
+9. Optional, spends testnet tBNB: `npm run e2e:v2` re-runs the full v2 loop
    against the live contract with fresh test wallets. It needs a funded
    local deployer wallet, which is not in this repo.
 
@@ -194,11 +204,19 @@ an amount.
   batch payroll for up to 10 people in one transaction with one input
   proof. The encrypted run total is decryptable by the employer only.
 - `claimPending()`, after registering, pull payments that were escrowed
-  to your handle. They stay encrypted.
+  to your handle. They stay encrypted, and the receiver is granted
+  decrypt rights on each escrowed payslip.
+- `refundEscrow(paymentId)`, the sender reclaims one escrowed payment
+  if the handle is still unclaimed after 30 days. The amount returns
+  encrypted to the sender confidential balance.
 - `grantPaymentDisclosure(id, auditor)`, reveal one payslip to one
   auditor. Nothing else leaks.
-- `grantIncomeProof(auditor)`, disclose a snapshot of lifetime
-  earnings to one address. Future earnings stay private.
+- `proveIncomeAtLeast(threshold, auditor)`, encrypted comparison
+  `FHE.ge(lifetimeEarned, threshold)` stored as an `ebool`. Only the
+  earner and the chosen auditor can decrypt it, so the auditor learns
+  true or false and never the exact total. It is a snapshot.
+- `grantIncomeProof(auditor)`, optionally disclose an exact snapshot
+  of lifetime earnings to one address. Future earnings stay private.
 - `grantRunAudit(runId, auditor)`, an auditor sees the payroll run
   total, not individual salaries.
 
@@ -218,7 +236,7 @@ flowchart TB
     Pryva -->|escrow if handle unclaimed| Escrow["Escrow under handle hash"]
     Escrow -->|claimPending| Receiver
     Receiver -->|EIP-712 permit + user decryption| Reveal["Receiver reveals own amount"]
-    Pryva -->|ACL grants| Auditor["Auditor sees one payslip,<br/>income snapshot, or run total"]
+    Pryva -->|ACL grants| Auditor["Auditor sees one payslip,<br/>threshold result, or run total"]
 ```
 
 | Piece | What it does | Where |
@@ -229,7 +247,8 @@ flowchart TB
 | Landing page | Explains the product; scroll motion, sealed-salary dashboard | `web/index.html`, `web/src/main.js` |
 | Pay page | Wallet connect, claim handle, mint/wrap, approve, pay, payroll, claim, reveal | `web/src/app.js` |
 | Config | Contract, token and RPC addresses in one file | `web/src/config.js` |
-| End-to-end proof | Full FHE loop against the live contract, all checks recorded | `scripts/e2e.mjs`, `e2e-results.json` |
+| End-to-end proof | Full FHE loop against live v2, all checks recorded | `scripts/e2e-v2.mjs`, `e2e-results-v2.json` |
+| Unit tests and CI | ABI surface, handle validation, faucet rate limits, compile and web build | `test/pryva.test.mjs`, `.github/workflows/ci.yml` |
 | Compile / deploy | solc compile; deploy script refuses to run unfunded | `scripts/compile.mjs`, `scripts/deploy.mjs` |
 
 Two SDK details worth knowing. Chain 97 has no KMSGeneration contract,
@@ -249,11 +268,10 @@ because of the key fetch and the relayer input-proof job.
   contributor payouts without asking for a wallet address, and without
   publishing the amount. Paying someone who has not joined yet escrows
   the funds until they claim their handle.
-- **Income proof.** A receiver can disclose lifetime earnings to one
-  address, for example a landlord or lender, without publishing exact
-  pay to everyone. Today this is a snapshot disclosure, not a threshold
-  proof; see Known limitations.
-- **Selective audit.** One payslip, one income snapshot or one payroll
+- **Threshold income proof.** A receiver proves lifetime earnings are
+  at least a threshold to a landlord or lender. The comparison runs on
+  ciphertext and the verifier decrypts only true or false.
+- **Selective audit.** One payslip, one threshold result or one payroll
   total can be revealed to one auditor. Public-ledger privacy does not
   mean no records.
 
@@ -282,7 +300,8 @@ Contracts and proof:
 npm install --legacy-peer-deps
 npm run compile
 npm run deploy:bsc-testnet   # needs tBNB in a local deployer wallet
-npm run e2e                  # full FHE loop; spends testnet tBNB
+npm test                     # unit tests, no chain spend
+npm run e2e:v2               # full v2 FHE loop; spends testnet tBNB
 ```
 
 The deployer and test wallet keys used for the demo are local files,
@@ -366,10 +385,13 @@ frontend or this repo.
 
 ```
 contracts/PryvaPay.sol   Handle registry, sealed payments, payroll, disclosure
-scripts/compile.mjs      Compile with solc 0.8.27
+scripts/compile.mjs      Compile with solc 0.8.28
 scripts/deploy.mjs       Deploy to BSC testnet (chain 97)
-scripts/e2e.mjs          End-to-end FHE proof against the live contract
-e2e-results.json         Recorded transactions and checks from 2026-12-19
+scripts/e2e-v2.mjs       End-to-end FHE proof against live v2
+scripts/verify-sourcify.mjs  Sourcify source verification
+e2e-results-v2.json      Recorded v2 transactions and checks
+test/pryva.test.mjs      Unit tests, no chain spend
+.github/workflows/ci.yml Compile, test and web build on push
 SPIKE-REPORT.md          Research notes, SDK lessons, deployment record
 web/index.html           Landing page
 web/src/main.js          Landing motion and interactions
@@ -389,13 +411,14 @@ LICENSE                  MIT
   control of the matching social account. A signed claim code posted
   from the account is the planned fix. Until then, a handle in Pryva is
   a name someone claimed, not a verified identity.
-- **No escrow refund or expiry.** Payments to unclaimed handles wait in
-  the contract until claimed. There is no path yet for a sender to take
-  back a payment nobody claims.
-- **Income proof is a snapshot, not a threshold.** `grantIncomeProof`
-  discloses lifetime earnings to one address. Proving "earned over
-  $1,000" without revealing the exact figure needs an encrypted
-  comparison and public decryption, which is not built yet.
+- **Escrow refund is time locked.** A sender can reclaim an unclaimed
+  escrow payment only after 30 days, and only while the handle is
+  still unclaimed. The refund path is guarded in e2e before expiry; a
+  full 30 day wait has not been run on testnet.
+- **Threshold proofs are auditor decrypted, not public.** The `ebool`
+  result is decryptable only by the earner and the chosen auditor.
+  Anyone else, including another verifier, needs their own proof.
+  The threshold value itself is public by design.
 - **Mock settlement token.** Settlement uses Zama's cUSDCMock because no
   official cUSDT mock exists on BSC testnet. Amounts are test tokens
   with no value.

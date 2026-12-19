@@ -1,0 +1,272 @@
+{
+  "startedAt": "2026-12-19T18:41:04.481Z",
+  "chainId": 97,
+  "version": "v2",
+  "pryva": "0xa0D88c87CddFA9f6C631196E1f065F274a750Fba",
+  "pryvaV1": "0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac",
+  "txs": [
+    {
+      "label": "register @matt-v2rjdgi",
+      "hash": "0xd6d9d6c5001b23bef10032fde7253b8ce36e598277789faa5ae8a3d8092bfa07",
+      "url": "https://testnet.bscscan.com/tx/0xd6d9d6c5001b23bef10032fde7253b8ce36e598277789faa5ae8a3d8092bfa07",
+      "gasUsed": "69469",
+      "costTbnb": "0.0000069469",
+      "status": 1
+    },
+    {
+      "label": "register @designer-v2rjdgi",
+      "hash": "0xbdf411b162f8d298f81de882c2c01c4e9dc051b3649c2d5a3362c23c7e2d1b1d",
+      "url": "https://testnet.bscscan.com/tx/0xbdf411b162f8d298f81de882c2c01c4e9dc051b3649c2d5a3362c23c7e2d1b1d",
+      "gasUsed": "69517",
+      "costTbnb": "0.0000069517",
+      "status": 1
+    },
+    {
+      "label": "register @editor-v2rjdgi",
+      "hash": "0xb9a908af044fc178193280f058ce2d5831057c54493f7728a62c180c8fbc3de7",
+      "url": "https://testnet.bscscan.com/tx/0xb9a908af044fc178193280f058ce2d5831057c54493f7728a62c180c8fbc3de7",
+      "gasUsed": "69493",
+      "costTbnb": "0.0000069493",
+      "status": 1
+    },
+    {
+      "label": "register @dev-v2rjdgi",
+      "hash": "0xd2f749dd00dd74a26d9d97f3a8062c1b93f186ff11617a9083b9fa5bb7468443",
+      "url": "https://testnet.bscscan.com/tx/0xd2f749dd00dd74a26d9d97f3a8062c1b93f186ff11617a9083b9fa5bb7468443",
+      "gasUsed": "69457",
+      "costTbnb": "0.0000069457",
+      "status": 1
+    },
+    {
+      "label": "mint 2000 USDCMock to sender",
+      "hash": "0xae57cf8a037daceac4b115aae294d75b7e01f159ccf5ddbf09ff4600fb9bea9b",
+      "url": "https://testnet.bscscan.com/tx/0xae57cf8a037daceac4b115aae294d75b7e01f159ccf5ddbf09ff4600fb9bea9b",
+      "gasUsed": "52575",
+      "costTbnb": "0.0000052575",
+      "status": 1
+    },
+    {
+      "label": "approve cUSDCMock wrap",
+      "hash": "0x17e4704358fbbf7a32c51ec6ba7c987f00a24f4f6939beb59b7443bccae5e3b4",
+      "url": "https://testnet.bscscan.com/tx/0x17e4704358fbbf7a32c51ec6ba7c987f00a24f4f6939beb59b7443bccae5e3b4",
+      "gasUsed": "46892",
+      "costTbnb": "0.0000046892",
+      "status": 1
+    },
+    {
+      "label": "wrap 2000 USDCMock -> cUSDCMock",
+      "hash": "0x50262ad993c78ef392c59c60a11fcc17be7a8b57aab61911d7e669822572bc6b",
+      "url": "https://testnet.bscscan.com/tx/0x50262ad993c78ef392c59c60a11fcc17be7a8b57aab61911d7e669822572bc6b",
+      "gasUsed": "349560",
+      "costTbnb": "0.000034956",
+      "status": 1
+    },
+    {
+      "label": "sender setOperator(PryvaPay)",
+      "hash": "0x4d4a4d929b71d7890942533aa85eff18fe20d538e9fd996b98f0ab3864874f29",
+      "url": "https://testnet.bscscan.com/tx/0x4d4a4d929b71d7890942533aa85eff18fe20d538e9fd996b98f0ab3864874f29",
+      "gasUsed": "51210",
+      "costTbnb": "0.000005121",
+      "status": 1
+    },
+    {
+      "label": "payHandle @matt-v2rjdgi (250 sealed)",
+      "hash": "0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98",
+      "url": "https://testnet.bscscan.com/tx/0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98",
+      "gasUsed": "818718",
+      "costTbnb": "0.0000818718",
+      "status": 1
+    },
+    {
+      "label": "payHandle @ghost-v2rjdgi unclaimed (75 sealed, escrow)",
+      "hash": "0x079bd5fdc7de6b765eb70b4161a972511d079e55447ecce42f2ca846cebf3e11",
+      "url": "https://testnet.bscscan.com/tx/0x079bd5fdc7de6b765eb70b4161a972511d079e55447ecce42f2ca846cebf3e11",
+      "gasUsed": "815364",
+      "costTbnb": "0.0000815364",
+      "status": 1
+    },
+    {
+      "label": "ghost registers @ghost-v2rjdgi",
+      "hash": "0xa458a4134090f667180ac11402dc5c2edccc441fba840fa61fef6c5ac2d66e45",
+      "url": "https://testnet.bscscan.com/tx/0xa458a4134090f667180ac11402dc5c2edccc441fba840fa61fef6c5ac2d66e45",
+      "gasUsed": "69481",
+      "costTbnb": "0.0000069481",
+      "status": 1
+    },
+    {
+      "label": "ghost claimPending",
+      "hash": "0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b",
+      "url": "https://testnet.bscscan.com/tx/0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b",
+      "gasUsed": "550179",
+      "costTbnb": "0.0000550179",
+      "status": 1
+    },
+    {
+      "label": "runPayroll designer/editor/dev (sealed)",
+      "hash": "0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000",
+      "url": "https://testnet.bscscan.com/tx/0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000",
+      "gasUsed": "2164401",
+      "costTbnb": "0.0002164401",
+      "status": 1
+    },
+    {
+      "label": "grantPaymentDisclosure to auditor",
+      "hash": "0x3dd78d07bfb95b71a6caf4a86ad333a6a144d06f54a121ad1a84e45ce634d0d2",
+      "url": "https://testnet.bscscan.com/tx/0x3dd78d07bfb95b71a6caf4a86ad333a6a144d06f54a121ad1a84e45ce634d0d2",
+      "gasUsed": "84412",
+      "costTbnb": "0.0000084412",
+      "status": 1
+    },
+    {
+      "label": "grantRunAudit to auditor",
+      "hash": "0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4",
+      "url": "https://testnet.bscscan.com/tx/0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4",
+      "gasUsed": "80219",
+      "costTbnb": "0.0000080219",
+      "status": 1
+    },
+    {
+      "label": "proveIncomeAtLeast 200 to auditor",
+      "hash": "0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777",
+      "url": "https://testnet.bscscan.com/tx/0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777",
+      "gasUsed": "277144",
+      "costTbnb": "0.0000277144",
+      "status": 1
+    },
+    {
+      "label": "proveIncomeAtLeast 300 to auditor",
+      "hash": "0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477",
+      "url": "https://testnet.bscscan.com/tx/0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477",
+      "gasUsed": "260044",
+      "costTbnb": "0.0000260044",
+      "status": 1
+    },
+    {
+      "label": "payHandle unclaimed refund-guard (10 sealed, escrow)",
+      "hash": "0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479",
+      "url": "https://testnet.bscscan.com/tx/0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479",
+      "gasUsed": "789987",
+      "costTbnb": "0.0000789987",
+      "status": 1
+    }
+  ],
+  "checks": [
+    {
+      "label": "sender confidential balance after wrap",
+      "ok": true,
+      "detail": ">=2000 cUSDC"
+    },
+    {
+      "label": "isOperator",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "label": "receiver decrypts payslip = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "receiver confidential balance increased by 250",
+      "ok": true,
+      "detail": "at least 250 cUSDC, token balance carries over from v1"
+    },
+    {
+      "label": "receiver lifetimeEarned = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "outsider cannot decrypt payslip",
+      "ok": true,
+      "detail": "User 0x52B7eEcAEd719fbad0964dd29Bd521B4B58DCE08 is not authorized to decrypt handle 0x739eea0acb8c924ac059a53eb5e276e7397bde81bdff00000000000000610500!\nVersion:"
+    },
+    {
+      "label": "ghost balance after claim increased by 75",
+      "ok": true,
+      "detail": "at least 75 cUSDC, token balance carries over from v1"
+    },
+    {
+      "label": "ghost reveals escrowed payslip after claim = 75",
+      "ok": true,
+      "detail": "75 cUSDC payslip"
+    },
+    {
+      "label": "designer decrypts own salary = 300",
+      "ok": true,
+      "detail": "300 cUSDC"
+    },
+    {
+      "label": "editor decrypts own salary = 200",
+      "ok": true,
+      "detail": "200 cUSDC"
+    },
+    {
+      "label": "dev decrypts own salary = 450",
+      "ok": true,
+      "detail": "450 cUSDC"
+    },
+    {
+      "label": "employer decrypts run total = 950",
+      "ok": true,
+      "detail": "950 cUSDC"
+    },
+    {
+      "label": "employee cannot decrypt coworker salary",
+      "ok": true,
+      "detail": "User 0x52B7eEcAEd719fbad0964dd29Bd521B4B58DCE08 is not authorized to decrypt handle 0x49a8594d1f86a6c1b806cf942e5cccac954716c253ff00000000000000610500!\nVersion:"
+    },
+    {
+      "label": "auditor decrypts disclosed payslip = 250",
+      "ok": true,
+      "detail": "250 cUSDC"
+    },
+    {
+      "label": "auditor decrypts run total = 950",
+      "ok": true,
+      "detail": "950 cUSDC"
+    },
+    {
+      "label": "auditor cannot decrypt individual salary",
+      "ok": true,
+      "detail": "User 0xa4463BBE19ec97676d724109291561e6F7c7736a is not authorized to decrypt handle 0xa6856b73a807c8634bf5a02cfc6c4add72211ccd41ff00000000000000610500!\nVersion:"
+    },
+    {
+      "label": "threshold proof >=200 decrypts true for auditor",
+      "ok": true,
+      "detail": "true, exact total hidden"
+    },
+    {
+      "label": "threshold proof >=300 decrypts false for auditor",
+      "ok": true,
+      "detail": "false, exact total hidden"
+    },
+    {
+      "label": "outsider cannot decrypt threshold proof",
+      "ok": true,
+      "detail": "User 0x52B7eEcAEd719fbad0964dd29Bd521B4B58DCE08 is not authorized to decrypt handle 0x48e8bb78dcf6bc1f83bfcaad0e645d616963daab6aff00000000000000610000!\nVersion:"
+    },
+    {
+      "label": "escrow refund blocked before 30 days",
+      "ok": true,
+      "detail": "execution reverted (unknown custom error)"
+    }
+  ],
+  "sender": "0x082B664D8A91c0dEFFf512C5b0c90a62Bd352cE8",
+  "receiver": "0x3BAa8c84CB10Df15f01DaDd834D168FB9AB4f5dA",
+  "designer": "0x52B7eEcAEd719fbad0964dd29Bd521B4B58DCE08",
+  "editor": "0xEd6d3549a1F96043CC5164a16181e6Fc8D69571a",
+  "dev": "0xD03E8836132803443e3b454ad974df9Da15FbFD8",
+  "ghost": "0x47b186342d1d0605B574635990a04204D7B9e474",
+  "auditor": "0xa4463BBE19ec97676d724109291561e6F7c7736a",
+  "handleSuffix": "v2rjdgi",
+  "thresholdProofs": {
+    "trueProofId": 0,
+    "falseProofId": 1,
+    "mechanism": "FHE.ge(lifetimeEarned, threshold) ebool, auditor-only decrypt"
+  },
+  "refundGuardPaymentId": 5,
+  "finishedAt": "2026-12-19T18:44:36.719Z",
+  "totalGasCostTbnb": "0.0006688122",
+  "deployerBalanceAfter": "0.0884312422"
+}

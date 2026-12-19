@@ -3,7 +3,7 @@
 .app-head h1{font-size:clamp(2.2rem,5vw,3.6rem)}
 .wallet-bar{display:grid;grid-template-columns:1.6fr .8fr .8fr 1fr auto;gap:1.2rem;align-items:center;margin:1.6rem 0}
 .wallet-bar small{display:block}
-.wallet-bar strong{word-break:break-all}
+.wallet-bar strong{white-space:nowrap}
 .demo-banner{border:1px solid var(--line);background:rgba(182,243,74,.07);border-radius:16px;padding:1rem 1.3rem;color:var(--muted);margin-bottom:1.6rem}
 .demo-banner strong{color:var(--lime)}
 .demo-banner a{color:var(--lime);font-weight:700}
@@ -54,7 +54,6 @@
   .story-sticky{grid-template-columns:1fr;align-content:center;gap:2rem}
   .nav-links{display:none}
   .wallet-bar{grid-template-columns:1fr 1fr}
-  .proof-float{left:.6rem}
   .dash-grid{grid-template-columns:1fr}
   .form-row{grid-template-columns:1fr}
   .payroll-row{grid-template-columns:1fr 1fr auto}
@@ -123,10 +122,7 @@
   .feed{font-size:.85rem}
   .feed li{gap:.6rem}
   .feed li>*{min-width:0}
-  .proof-float{position:static;margin-top:1rem;width:fit-content;max-width:100%}
   .proof-bar{min-width:150px}
-  .marquee{padding:.75rem 0}
-  .marquee-track{gap:2rem;font-size:.92rem}
 
   /* Pinned story: one step at a time, panel always in view */
   .story{height:240vh;padding:0 1rem}
@@ -187,7 +183,7 @@
   .steps{gap:.5rem}
   .steps li{font-size:.88rem;padding:.4rem .85rem .4rem .45rem}
   .app-grid{gap:1rem}
-  .app-card h2{font-size:1.45rem}
+  .app-card h2{font-size:1.2rem}
   .app-card input,.faucet-bar input{font-size:16px;min-height:52px;min-width:0}
   .handle-input input{min-height:50px}
   .app-card .btn{min-height:50px}
@@ -224,3 +220,10 @@
 .demo-banner span{flex:1 1 320px}
 #btn-metamask{flex:none}
 @media(max-width:640px){#btn-metamask{width:100%;min-height:50px}}
+
+/* In-app dashboard labels, not landing headlines */
+.app-card h2,.activity h2{font-size:1.2rem;letter-spacing:-.025em}
+.app-head h1{font-size:clamp(1.9rem,4vw,2.6rem)}
+.wallet-bar strong{font-size:.95rem}
+#wallet-address{font-size:.9rem}
+@media (max-width:640px){.app-card h2,.activity h2{font-size:1.15rem}}

@@ -12,7 +12,7 @@ export const CONFIG = {
   // FHE key/CRS against Sepolia. Read-only; no funds or signing there.
   sepoliaRpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
 
-  pryvaPay: "0xeD5447432Fd0Ede5d7eB07A9ef5584C89f30aDac",
+  pryvaPay: "0xa0D88c87CddFA9f6C631196E1f065F274a750Fba",
   // Zama ERC-7984 confidential token mock (settlement token, 6 decimals)
   cUsdc: "0xbD875FBC6048461f703691793049Da082CeF9e78",
   // Plain ERC-20 mock you mint + wrap into cUsdc

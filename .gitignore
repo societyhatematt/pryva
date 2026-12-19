@@ -5,3 +5,4 @@ artifacts/
 .e2e-wallets.json
 web/node_modules/
 web/dist/
+.faucet.json

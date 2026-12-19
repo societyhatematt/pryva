@@ -271,9 +271,30 @@ npm run build      # production build -> web/dist/
 npm run preview    # preview the production build
 ```
 
-`web/dist/` is a static site. The FHE WASM runtime works best with
-cross-origin isolation, so set these response headers on the host if it
-allows (`vite.config.js` already sets them for dev and preview):
+Production runs `web/server.mjs`, a small Node server that serves
+`web/dist/`, sets the cross-origin isolation headers below, and runs
+the in-app tBNB faucet at `/api/faucet`. Start it with `npm start`
+in `web/` after building. It reads the dispenser key from the
+`FAUCET_PRIVATE_KEY` environment variable only. The key is not in
+this repo.
+
+## In-app tBNB faucet
+
+Judges and testers with empty wallets can claim gas inside the app.
+On the pay page, paste a wallet address (or connect first) and press
+**Claim 0.005 tBNB**. The server sends 0.005 tBNB on BSC testnet
+from the dispenser wallet
+[`0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff`](https://testnet.bscscan.com/address/0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff).
+Limits: once per address per 24 hours and once per IP per 24 hours.
+Rate limits are in memory and reset on server restart, and the
+dispenser holds a small testnet-only balance, so the worst case is
+the faucet runs dry. Testnet only, tBNB has no value. When it is
+empty, use the [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet).
+
+The FHE WASM runtime works best with cross-origin isolation, so set
+these response headers on the host if it allows (`vite.config.js`
+sets them for dev and preview, `web/server.mjs` sets them in
+production):
 
 ```
 Cross-Origin-Opener-Policy: same-origin
@@ -282,7 +303,7 @@ Cross-Origin-Embedder-Policy: require-corp
 
 The public BSC testnet RPC is slow between transactions. For a demo,
 put a dedicated RPC endpoint in `web/src/config.js`. Users need a
-browser wallet and free tBNB for gas.
+browser wallet. Gas comes from the in-app faucet above.
 
 ## Project layout
 

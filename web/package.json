@@ -3,7 +3,7 @@
     "@fhevm/sdk": "0.14.10",
     "ethers": "^6.13.0"
   },
-  "description": "Pryva web \u2014 landing + pay app wired to PryvaPay on BSC testnet (Zama FHE).",
+  "description": "Pryva web, landing + pay app wired to PryvaPay on BSC testnet (Zama FHE).",
   "devDependencies": {
     "vite": "^6.3.5"
   },
@@ -13,7 +13,7 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "start": "vite preview --host 0.0.0.0 --port ${PORT:-4173}"
+    "start": "node server.mjs"
   },
   "type": "module",
   "version": "0.1.0"

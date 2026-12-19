@@ -47,7 +47,7 @@ function friendlyError(e) {
   if (/AlreadyHasHandle/.test(m)) return "This wallet already has a handle.";
   if (/NothingPending/.test(m)) return "Nothing escrowed for your handle yet.";
   if (/not authorized/i.test(m)) return "Not authorized, only the sender and receiver can reveal this amount.";
-  if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim from the BNB Chain faucet.";
+  if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim free tBNB in the faucet bar above.";
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
 }
 
@@ -144,6 +144,7 @@ async function connect() {
   signer = await provider.getSigner();
   clearPermitCache();
   $("wallet-address").textContent = account;
+  $("input-faucet-address").value = account;
   setStep("connect", true);
   logActivity(`Connected ${short(account)} on BSC testnet.`);
   toast("Wallet connected");
@@ -195,7 +196,7 @@ async function refreshWallet() {
       ? "Pryva is approved to pull your cUSDC when you pay."
       : "Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.";
     if (Number(ethers.formatEther(tbnb)) < 0.001) {
-      logActivity(`Low tBNB, claim free testnet gas from the <a href="${CONFIG.faucetUrl}" target="_blank" rel="noreferrer">BNB Chain faucet</a>.`, true);
+      logActivity("Low tBNB, claim free test gas in the faucet bar above.", true);
     }
   } catch (e) {
     console.warn("refreshWallet", e);
@@ -410,6 +411,36 @@ async function revealEarned() {
   box.innerHTML = `Your lifetime earnings on Pryva<br><span class="big-amount">${fmt(value)} ${CONFIG.tokenSymbol}</span>`;
 }
 
+/* ---------------- faucet ---------------- */
+
+async function refreshFaucetStatus() {
+  try {
+    const info = await (await fetch("/api/faucet")).json();
+    if (info.enabled) {
+      $("faucet-status").textContent =
+        `Claim 0.005 tBNB here, once per address per day. ${info.availableClaims} claims left. Enough to test Pryva.`;
+    }
+  } catch { /* local dev without server, keep default copy */ }
+}
+
+async function claimFaucet() {
+  const address = ($("input-faucet-address").value.trim() || account || "");
+  if (!ethers.isAddress(address)) throw new Error("Paste your wallet address first, or connect your wallet.");
+  const res = await fetch("/api/faucet", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Faucet claim failed. Try again.");
+  $("faucet-status").innerHTML =
+    `Sent 0.005 tBNB to ${short(data.address)}. <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">View tx</a>`;
+  logActivity(`Faucet sent 0.005 tBNB to ${short(data.address)}, <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">view tx</a>`);
+  toast("0.005 tBNB sent");
+  refreshFaucetStatus();
+  if (account) refreshWallet();
+}
+
 /* ---------------- init ---------------- */
 
 export function initApp() {
@@ -432,6 +463,8 @@ export function initApp() {
     if (!e.target.closest(".wallet-menu-wrap")) toggleWalletMenu(false);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleWalletMenu(false); });
+  $("btn-faucet").addEventListener("click", (e) => run(e.currentTarget, "Claiming tBNB", claimFaucet));
+  refreshFaucetStatus();
   $("btn-register").addEventListener("click", (e) => run(e.currentTarget, "Claiming handle", registerHandle));
   $("btn-claim").addEventListener("click", (e) => run(e.currentTarget, "Claiming escrow", claimPending));
   $("btn-fund").addEventListener("click", (e) => run(e.currentTarget, "Minting + wrapping", fund));

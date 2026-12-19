@@ -72,3 +72,11 @@
 .wallet-menu button,.wallet-menu a{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px;border-radius:10px;cursor:pointer;text-decoration:none}
 .wallet-menu button:hover,.wallet-menu a:hover{background:rgba(182,243,74,.12)}
 .wallet-menu .danger{color:#ff9a9a}
+
+.faucet-bar{display:grid;grid-template-columns:1.2fr 1.4fr auto;gap:1rem;align-items:center;margin-bottom:1.6rem;padding:1rem 1.3rem}
+.faucet-copy strong{display:block;color:var(--lime)}
+.faucet-copy span{color:var(--muted);font-size:.92rem}
+.faucet-copy a{color:var(--lime);font-weight:700}
+.faucet-bar input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line-soft);border-radius:14px;color:var(--text);padding:.85rem 1rem;font-size:1rem;font-family:var(--font)}
+.faucet-bar input:focus{outline:2px solid var(--lime);outline-offset:1px}
+@media(max-width:760px){.faucet-bar{grid-template-columns:1fr}}

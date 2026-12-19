@@ -288,9 +288,17 @@
       </div>
 
       <div class="demo-banner" id="demo-banner">
-        <strong>Demo mode.</strong> Connect a wallet to send real testnet payments. No wallet? Install MetaMask, then claim free tBNB from the
-        <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB Chain faucet</a>.
+        <strong>Demo mode.</strong> Connect a wallet to send real testnet payments. No wallet? Install MetaMask first.
         Everything below is test tokens, no real funds.
+      </div>
+
+      <div class="faucet-bar card" id="faucet-bar">
+        <div class="faucet-copy">
+          <strong>Need test gas?</strong>
+          <span id="faucet-status">Claim 0.005 tBNB here, once per address per day. Enough to test Pryva.</span>
+        </div>
+        <input id="input-faucet-address" type="text" placeholder="Your wallet address (0x...)" autocomplete="off" spellcheck="false" />
+        <button class="btn btn-lime" id="btn-faucet">Claim 0.005 tBNB</button>
       </div>
 
       <ol class="steps" id="steps">

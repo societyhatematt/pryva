@@ -5,7 +5,7 @@
 // vanilla app.js connect flow, so every Pryva feature works unchanged.
 import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { PrivyProvider, usePrivy, useWallets } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy, useWallets, useLogin } from "@privy-io/react-auth";
 import { bscTestnet } from "viem/chains";
 import { CONFIG } from "./config.js";
 
@@ -16,7 +16,8 @@ const pryvaChain = {
 };
 
 function Bridge({ bridge }) {
-  const { ready, authenticated, user, login, logout, createWallet } = usePrivy();
+  const { ready, authenticated, user, logout, createWallet } = usePrivy();
+  const { login } = useLogin({ onError: (e) => bridge.log(`Sign in failed: ${e?.message || e}`, true) });
   const { wallets, ready: walletsReady } = useWallets();
   const connectingRef = useRef(null);
   const connectAttemptRef = useRef({ address: null, at: 0 });

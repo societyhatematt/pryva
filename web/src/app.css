@@ -141,7 +141,7 @@
   .stats{gap:1.2rem;margin-top:2.2rem}
   .stat{flex:1 1 28%}
   .stat strong{font-size:2.1rem}
-  .stat span{font-size:.85rem}
+  .stat>span{font-size:.85rem}
   .section{padding:3.6rem 1rem}
   .cards-3,.bento{gap:1rem;margin-top:1.8rem}
   .card{padding:1.3rem}

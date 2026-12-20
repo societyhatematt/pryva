@@ -110,7 +110,7 @@ function setBa(mode){
     amt=document.getElementById("ba-amount"), cap=document.getElementById("ba-caption");
   if(head) head.textContent=sealed?"Pryva payment":"Block explorer";
   if(chip) chip.textContent=sealed?"Sealed":"Public";
-  if(amt){amt.classList.toggle("blurred",sealed);scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
+  if(amt){amt.classList.remove("blurred");amt.style.color=sealed?"var(--lime)":"";scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
   document.querySelectorAll(".ba-amt").forEach(el=>el.classList.toggle("blurred",sealed));
   if(cap) cap.textContent=sealed
     ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only the receiver reveals theirs."

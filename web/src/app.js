@@ -33,6 +33,7 @@ let connectionSource = null; // "privy" | "metamask"
 let privyLogin = null;
 let privyLogout = null;
 let privyAuthenticated = false;
+let walletHasHandle = false;
 const privyConfigured = Boolean(CONFIG.privyAppId);
 
 const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
@@ -357,7 +358,7 @@ async function backfillHistory(addr) {
       if (ev.name === "HandleRegistered") {
         entries.push({ ...base, kind: "handle", title: `Claimed @${a.handle}`, to: `@${a.handle}` });
         try { localStorage.setItem(`pryva-handle:${addr}`, `@${a.handle}`); } catch { /* ignore */ }
-        if (account && account.toLowerCase() === me) $("wallet-handle").textContent = `@${a.handle}`;
+        if (account && account.toLowerCase() === me) { $("wallet-handle").textContent = `@${a.handle}`; lockHandleUI(`@${a.handle}`); }
       } else if (ev.name === "PaymentSealed") {
         if (mine(a.sender) && a.runId !== 0n) continue; // payroll row covers it
         if (mine(a.sender)) {
@@ -498,6 +499,7 @@ function refreshButtons() {
     "btn-reveal-threshold", "btn-share-payslip", "btn-share-run", "btn-refund"]) {
     $(id).disabled = !on || busy;
   }
+  if (walletHasHandle) $("btn-register").disabled = true;
   $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
   document.getElementById("view-pay")?.classList.toggle("logged-out", !on);
   $("btn-metamask").hidden = !privyConfigured || on;
@@ -617,6 +619,9 @@ async function disconnect() {
   $("wallet-address").textContent = "Not connected";
   $("wallet-tbnb").textContent = "-";
   $("wallet-handle").textContent = "-";
+  walletHasHandle = false;
+  $("input-handle").disabled = false; $("input-handle").value = "";
+  $("btn-register").textContent = "Claim handle"; $("handle-status").textContent = "";
   balanceCache = { value: null, account: null, at: 0 };
   payslipCache.clear();
   hideBalance();
@@ -628,6 +633,16 @@ async function disconnect() {
   if (wasPrivy && privyLogout) {
     try { await privyLogout(); } catch (e) { console.warn("Privy logout", e); }
   }
+}
+
+function lockHandleUI(name) {
+  walletHasHandle = true;
+  const input = $("input-handle"), btn = $("btn-register");
+  if (name) input.value = name.replace(/^@/, "");
+  input.disabled = true;
+  btn.disabled = true;
+  btn.textContent = name ? `Handle claimed ${name.startsWith("@") ? name : "@" + name}` : "Handle claimed ✓";
+  $("handle-status").textContent = "This wallet already has a handle. People can pay you by it.";
 }
 
 async function refreshWallet() {
@@ -643,6 +658,7 @@ async function refreshWallet() {
     $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
     const hasHandle = handleHash !== ethers.ZeroHash;
     $("wallet-handle").textContent = hasHandle ? (localStorage.getItem(`pryva-handle:${account}`) || "claimed ✓") : "none yet";
+    if (hasHandle) lockHandleUI(localStorage.getItem(`pryva-handle:${account}`));
     operatorCache = { ok: isOp, at: Date.now(), account };
     const hasFunds = confBalance !== ethers.ZeroHash || usdcBalance > 0n;
     setStep("handle", hasHandle);

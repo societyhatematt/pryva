@@ -37,7 +37,12 @@ function route() {
     if (!appStarted) {
       appStarted = true;
       // App + ethers chunk loads only on the pay page, landing stays light.
-      import("./app.js").then((m) => m.initApp()).catch((e) => console.error("app load", e));
+      import("./app.js").then((m) => m.initApp()).catch((e) => {
+        console.error("app load", e);
+        appStarted = false;
+        const st = document.getElementById("tx-status");
+        if (st) { st.hidden = false; st.textContent = "App failed to load. Tap a tab or refresh to retry."; }
+      });
     }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
     document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
@@ -176,3 +181,20 @@ for (const el of document.querySelectorAll('a[href="#/pay"], a[href^="#/pay?"]')
   el.addEventListener("pointerenter", preload, { once: true });
   el.addEventListener("touchstart", preload, { once: true, passive: true });
 }
+
+/* Fallback: tabs + sign up stay clickable even if app chunk fails */
+document.addEventListener("click", (e) => {
+  if (window.__pryvaAppReady) return;
+  const tab = e.target.closest(".app-tab");
+  if (tab) {
+    const name = tab.dataset.appTab;
+    document.querySelectorAll(".app-tab").forEach((b) => {
+      const on = b === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on));
+    });
+    document.querySelectorAll(".app-panel").forEach((pn) => { pn.hidden = pn.dataset.appPanel !== name; });
+    history.replaceState(null, "", `#/pay?tab=${name}`);
+    route();
+    return;
+  }
+  if (e.target.closest("#btn-connect")) route();
+});

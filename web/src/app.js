@@ -1200,6 +1200,7 @@ function initTabs() {
 /* ---------------- init ---------------- */
 
 export function initApp() {
+  window.__pryvaAppReady = true;
   initTabs();
   initHistory();
   const rows = $("payroll-rows");

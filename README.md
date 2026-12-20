@@ -28,11 +28,6 @@ This is a testnet build for the BNB Privacy Hackathon, Zama track
 funds. Amounts and balances are encrypted; addresses, handles and timing
 stay public. Pryva does not claim anonymity.
 
-The website in `web/` is a Vite app. The landing page explains the
-product. **Start paying privately** opens a separate pay page (`#/pay`)
-wired to the live contract. Without a wallet, the pay page runs in a
-clearly labelled demo mode and sends nothing.
-
 ## Try it as a judge
 
 1. Open https://pryva-production.up.railway.app/#/pay

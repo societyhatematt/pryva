@@ -14,13 +14,13 @@ const $ = (id) => document.getElementById(id);
 // added seconds of dead time after every transaction confirmed.
 const readProvider = new ethers.FallbackProvider(
   (CONFIG.rpcUrls || [CONFIG.rpcUrl]).map((url, i) => ({
-    provider: new ethers.JsonRpcProvider(url, CONFIG.chainId, { staticNetwork: true }),
+    provider: Object.assign(new ethers.JsonRpcProvider(url, CONFIG.chainId, { staticNetwork: true }), { pollingInterval: 700 }),
     priority: i + 1, stallTimeout: 900, weight: 1,
   })),
   CONFIG.chainId,
   { quorum: 1 },
 );
-readProvider.pollingInterval = 700;
+// FallbackProvider pollingInterval is getter-only; per-provider set above.
 const pryvaRead = new ethers.Contract(CONFIG.pryvaPay, PRYVA_ABI, readProvider);
 const cusdcRead = new ethers.Contract(CONFIG.cUsdc, C_USDC_ABI, readProvider);
 const usdcRead = new ethers.Contract(CONFIG.usdc, USDC_ABI, readProvider);

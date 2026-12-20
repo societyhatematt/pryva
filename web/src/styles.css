@@ -59,10 +59,14 @@ code{font-family:var(--mono);font-size:.9em}
 .hero-points li::before{content:"✓ ";color:var(--lime);font-weight:800}
 
 /* Dashboard */
-.dash{position:relative;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:28px;padding:1.4rem;box-shadow:0 32px 70px rgba(0,0,0,.5)}
+.dash{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:28px;padding:1.4rem;box-shadow:0 32px 70px rgba(0,0,0,.5)}
 .dash-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
 .dash-title{font-weight:800;font-size:1.1rem}
-.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.dash-grid>*,.dash-card{min-width:0}
+.pay-row div,.salary-list div{min-width:0}
+.pay-row strong,.pay-row small,.salary-list strong,.salary-list small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pay-row,.salary-list li{flex-wrap:wrap}
 .dash-card{background:rgba(255,255,255,.03);border:1px solid var(--line-soft);border-radius:var(--radius);padding:1.1rem}
 .dash-feed{grid-column:1/-1}
 .dash-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;color:var(--muted);font-weight:600}

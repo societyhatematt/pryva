@@ -82,23 +82,6 @@ setTimeout(() => {
   requestAnimationFrame(tick);
 }, 500);
 
-/* payout feed */
-const feedItems = [
-  ["@designer", "salary sealed"], ["@mattdreams", "tip received"], ["@editor", "invoice paid"],
-  ["@dev", "salary sealed"], ["@creator", "subscription"], ["@writer", "bounty paid"],
-];
-const feed = document.getElementById("payout-feed");
-let feedIdx = 0;
-function pushFeed() {
-  const [handle, what] = feedItems[feedIdx++ % feedItems.length];
-  const li = document.createElement("li");
-  li.innerHTML = `<span><strong>${handle}</strong> · ${what}</span><span class="blurred">$•••</span>`;
-  feed.prepend(li);
-  while (feed.children.length > 4) feed.lastChild.remove();
-}
-pushFeed(); pushFeed(); pushFeed();
-if (!reduced) setInterval(pushFeed, 2600);
-
 /* pinned 01/02/03 story */
 const story = document.getElementById("story");
 const steps = [...document.querySelectorAll(".story-step")];

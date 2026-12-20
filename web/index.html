@@ -79,25 +79,35 @@
       </section>
 
 
-      <!-- Story 01/02/03 -->
-      <section class="story" id="story">
-        <div class="story-sticky">
-          <div class="story-copy">
-            <p class="eyebrow">Why Pryva</p>
-            <div class="story-step" data-step="0"><span class="story-num">01</span><h2>Salaries are public onchain.</h2><p>Pay a contractor in stablecoins and anyone can see exactly what they earn. Competitors, coworkers, strangers, everyone.</p></div>
-            <div class="story-step" data-step="1"><span class="story-num">02</span><h2>Handles are public. Amounts shouldn't be.</h2><p>Your @handle is how people find you. What you earn is your business. Those two things were never meant to be linked.</p></div>
-            <div class="story-step" data-step="2"><span class="story-num">03</span><h2>Pay by handle. Amounts stay sealed.</h2><p>Pryva encrypts every amount with Zama FHE before it touches the chain. The receiver reveals theirs. Nobody else sees a number.</p></div>
-            <div class="story-rail"><div id="story-rail-fill"></div></div>
+      <!-- Why Pryva: auto-advance tabs -->
+      <section class="section why" id="why">
+        <p class="eyebrow reveal">Why Pryva</p>
+        <div class="why-grid">
+          <div class="why-tabs reveal" role="tablist" aria-label="Why Pryva">
+            <button class="why-tab active" role="tab" aria-selected="true" data-why="0"><span class="story-num">01</span><strong>Salaries are public onchain.</strong><span>Pay a contractor in stablecoins and anyone can see exactly what they earn. Competitors, coworkers, strangers, everyone.</span><i class="why-progress"><b></b></i></button>
+            <button class="why-tab" role="tab" aria-selected="false" data-why="1"><span class="story-num">02</span><strong>Handles are public. Amounts shouldn't be.</strong><span>Your @handle is how people find you. What you earn is your business. Those two things were never meant to be linked.</span><i class="why-progress"><b></b></i></button>
+            <button class="why-tab" role="tab" aria-selected="false" data-why="2"><span class="story-num">03</span><strong>Pay by handle. Amounts stay sealed.</strong><span>Pryva encrypts every amount with Zama FHE before it touches the chain. The receiver reveals theirs. Nobody else sees a number.</span><i class="why-progress"><b></b></i></button>
           </div>
-          <div class="story-panel" id="story-panel">
-            <div class="explorer" id="story-explorer">
-              <div class="explorer-head">Block explorer</div>
-              <div class="explorer-row"><span>From</span><code>0x4245…9B8</code></div>
-              <div class="explorer-row"><span>To</span><code>0xDf51…546</code></div>
-              <div class="explorer-row danger"><span>Amount</span><strong id="story-amount">250.00 USDC</strong></div>
-              <p class="fine" id="story-caption">Visible to anyone with the link.</p>
+          <div class="why-panels reveal">
+            <div class="why-panel active" data-why-panel="0">
+              <div class="explorer"><div class="explorer-head">Block explorer</div>
+                <div class="explorer-row"><span>From</span><code>0x4245…9B8</code></div>
+                <div class="explorer-row"><span>To</span><code>0xDf51…546</code></div>
+                <div class="explorer-row danger"><span>Amount</span><strong>250.00 USDC</strong></div>
+                <p class="fine">Visible to anyone with the link.</p></div>
             </div>
-            <div class="travel-chip" id="travel-chip">Pay @mattdreams · <span id="travel-amount">$250</span></div>
+            <div class="why-panel" data-why-panel="1" hidden>
+              <div class="explorer"><div class="explorer-head">Pay @mattdreams</div>
+                <div class="explorer-row"><span>Handle</span><strong>@mattdreams</strong></div>
+                <div class="explorer-row"><span>Amount</span><strong class="blurred">$250.00</strong></div>
+                <p class="fine">The handle is public. The amount should not be.</p></div>
+            </div>
+            <div class="why-panel" data-why-panel="2" hidden>
+              <div class="explorer"><div class="explorer-head">Payslip · receiver only</div>
+                <div class="explorer-row"><span>Onchain</span><code>0x8f3a…c41d</code></div>
+                <div class="explorer-row"><span>Receiver sees</span><strong class="lime">$250.00</strong></div>
+                <p class="fine">Ciphertext onchain. Only the receiver reveals it.</p></div>
+            </div>
           </div>
         </div>
       </section>

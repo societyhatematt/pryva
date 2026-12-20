@@ -187,3 +187,15 @@ details p{margin-top:.8rem}
 input[placeholder^="0x"]{font-family:var(--mono);font-size:.95rem}
 
 .light-section{background:#eef6e6;color:#12240a;border-radius:36px;margin-block:2rem}.light-section p{color:#3d5231}.light-section .card{background:#fff;border-color:rgba(18,36,10,.12)}.light-section .eyebrow{color:#4a7a16}
+
+/* Why Pryva tabs */
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,5rem);align-items:center;margin-top:1.5rem}
+.why-tabs{display:grid;gap:.8rem}
+.why-tab{text-align:left;background:transparent;border:1px solid transparent;border-radius:18px;padding:1.1rem 1.2rem;color:var(--muted);font-family:var(--font);cursor:pointer;display:grid;gap:.35rem;transition:background .3s,border-color .3s}
+.why-tab strong{color:var(--text);font-size:1.35rem;line-height:1.15;letter-spacing:-.02em}
+.why-tab span:last-of-type{font-size:.98rem}
+.why-tab.active{background:var(--panel);border-color:var(--line-soft)}
+.why-progress{display:block;height:3px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-top:.5rem}
+.why-progress b{display:block;height:100%;width:0;background:var(--lime)}
+.why-panel.active{animation:feedIn .45s cubic-bezier(.22,1,.36,1)}
+@media(max-width:820px){.why-grid{grid-template-columns:1fr}}

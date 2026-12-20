@@ -82,39 +82,30 @@ setTimeout(() => {
   requestAnimationFrame(tick);
 }, 500);
 
-/* pinned 01/02/03 story */
-const story = document.getElementById("story");
-const steps = [...document.querySelectorAll(".story-step")];
-const railFill = document.getElementById("story-rail-fill");
-const storyAmount = document.getElementById("story-amount");
-const storyCaption = document.getElementById("story-caption");
-const dangerRow = document.querySelector(".explorer-row.danger");
-const chip = document.getElementById("travel-chip");
-const captions = [
-  "Visible to anyone with the link.",
-  "The handle is public. The amount should not be.",
-  "Ciphertext onchain. Only the receiver reveals it.",
-];
-function storyTick() {
-  const r = story.getBoundingClientRect();
-  const total = story.offsetHeight - innerHeight;
-  const t = Math.min(1, Math.max(0, -r.top / total));
-  const active = Math.min(2, Math.floor(t * 3));
-  steps.forEach((s, i) => s.classList.toggle("active", i === active));
-  railFill.style.width = `${t * 100}%`;
-  dangerRow.classList.toggle("sealed", active === 2);
-  storyAmount.textContent = active === 2 ? "0x8f3a…c41d" : "250.00 USDC";
-  storyCaption.textContent = captions[active];
-  if (!reduced) {
-    const travel = innerWidth <= 640
-      ? Math.max(0, chip.parentElement.clientWidth - chip.offsetWidth - 12)
-      : 160;
-    chip.style.transform = `translateX(${t * travel}px)`;
-  }
-  document.getElementById("travel-amount").textContent = t > 0.55 ? "sealed" : "$250";
+/* Why Pryva auto-advance tabs */
+const whyTabs=[...document.querySelectorAll(".why-tab")];
+const whyPanels=[...document.querySelectorAll(".why-panel")];
+let whyIdx=0, whyTimer=null, whyVisible=false;
+function setWhy(i){
+  whyIdx=i;
+  whyTabs.forEach((t,j)=>{t.classList.toggle("active",j===i);t.setAttribute("aria-selected",String(j===i));
+    const bar=t.querySelector(".why-progress b"); if(bar){bar.style.transition="none";bar.style.width="0";}});
+  whyPanels.forEach((pn,j)=>{pn.classList.toggle("active",j===i);pn.hidden=j!==i;});
+  const bar=whyTabs[i]?.querySelector(".why-progress b");
+  if(bar && !reduced && whyVisible){requestAnimationFrame(()=>{bar.style.transition="width 4s linear";bar.style.width="100%";});}
 }
-window.addEventListener("scroll", storyTick, { passive: true });
-storyTick();
+function whyPlay(){clearInterval(whyTimer); if(reduced||!whyVisible) return;
+  whyTimer=setInterval(()=>setWhy((whyIdx+1)%whyTabs.length),4000);}
+whyTabs.forEach((t,i)=>t.addEventListener("click",()=>{setWhy(i);whyPlay();}));
+const whySec=document.getElementById("why");
+if(whySec){
+  new IntersectionObserver((e)=>{whyVisible=e[0].isIntersecting; setWhy(whyIdx); whyPlay();},{threshold:.35}).observe(whySec);
+  whySec.addEventListener("mouseenter",()=>clearInterval(whyTimer));
+  whySec.addEventListener("mouseleave",()=>{setWhy(whyIdx);whyPlay();});
+  whySec.addEventListener("focusin",()=>clearInterval(whyTimer));
+  whySec.addEventListener("focusout",()=>{setWhy(whyIdx);whyPlay();});
+}
+setWhy(0);
 
 /* count-ups */
 const countIo = new IntersectionObserver((entries) => {

@@ -24,8 +24,8 @@ function Bridge({ bridge }) {
   const createAttemptedForRef = useRef(null);
 
   useEffect(() => {
-    bridge.register({ login, logout });
-  }, [bridge, login, logout]);
+    bridge.register({ login, logout, authenticated, ready });
+  }, [bridge, login, logout, authenticated, ready]);
 
   useEffect(() => {
     if (!ready) return;

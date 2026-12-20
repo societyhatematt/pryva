@@ -32,6 +32,7 @@ let busy = false;
 let connectionSource = null; // "privy" | "metamask"
 let privyLogin = null;
 let privyLogout = null;
+let privyAuthenticated = false;
 const privyConfigured = Boolean(CONFIG.privyAppId);
 
 const fmt = (base) => ethers.formatUnits(base, CONFIG.tokenDecimals);
@@ -1209,7 +1210,15 @@ export function initApp() {
   $("btn-connect").addEventListener("click", (e) => {
     if (account) { toggleWalletMenu(); return; }
     if (privyConfigured) {
-      if (privyLogin) { track("signup_open"); privyLogin(); }
+      if (privyLogin) {
+        track("signup_open");
+        if (privyAuthenticated) {
+          // Stale Privy session with no connected wallet: login() is a
+          // no-op while authenticated, so reset then reopen the modal.
+          toast("Resetting sign in…");
+          Promise.resolve(privyLogout?.()).catch(()=>{}).then(()=>setTimeout(()=>privyLogin(),350));
+        } else privyLogin();
+      }
       else toast("Loading sign up, one second…");
       return;
     }
@@ -1223,7 +1232,7 @@ export function initApp() {
     import("./privy.jsx")
       .then((m) => m.mountPrivy({
         connectWithProvider,
-        register: ({ login, logout }) => { privyLogin = login; privyLogout = logout; refreshButtons(); },
+        register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); },
         isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
         log: (msg, isError) => logActivity(msg, isError),
       }))

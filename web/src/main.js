@@ -82,30 +82,24 @@ setTimeout(() => {
   requestAnimationFrame(tick);
 }, 500);
 
-/* Why Pryva auto-advance tabs */
-const whyTabs=[...document.querySelectorAll(".why-tab")];
-const whyPanels=[...document.querySelectorAll(".why-panel")];
-let whyIdx=0, whyTimer=null, whyVisible=false;
-function setWhy(i){
-  whyIdx=i;
-  whyTabs.forEach((t,j)=>{t.classList.toggle("active",j===i);t.setAttribute("aria-selected",String(j===i));
-    const bar=t.querySelector(".why-progress b"); if(bar){bar.style.transition="none";bar.style.width="0";}});
-  whyPanels.forEach((pn,j)=>{pn.classList.toggle("active",j===i);pn.hidden=j!==i;});
-  const bar=whyTabs[i]?.querySelector(".why-progress b");
-  if(bar && !reduced && whyVisible){requestAnimationFrame(()=>{bar.style.transition="width 4s linear";bar.style.width="100%";});}
+/* Why Pryva before/after toggle */
+const baBtns=[...document.querySelectorAll(".ba-btn")];
+function setBa(mode){
+  const sealed=mode==="pryva";
+  baBtns.forEach(b=>{const on=b.dataset.ba===mode;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));});
+  document.getElementById("ba-card")?.classList.toggle("sealed",sealed);
+  const head=document.getElementById("ba-head"), chip=document.getElementById("ba-chip"),
+    amt=document.getElementById("ba-amount"), cap=document.getElementById("ba-caption");
+  if(head) head.textContent=sealed?"Pryva payment":"Block explorer";
+  if(chip) chip.textContent=sealed?"Sealed":"Public";
+  if(amt){amt.textContent=sealed?"0x8f3a…c41d":"250.00 USDC";amt.classList.toggle("blurred",sealed);}
+  document.querySelectorAll(".ba-amt").forEach(el=>el.classList.toggle("blurred",sealed));
+  if(cap) cap.textContent=sealed
+    ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only the receiver reveals theirs."
+    :"Visible to anyone with the link. Competitors, coworkers, strangers, everyone.";
 }
-function whyPlay(){clearInterval(whyTimer); if(reduced||!whyVisible) return;
-  whyTimer=setInterval(()=>setWhy((whyIdx+1)%whyTabs.length),4000);}
-whyTabs.forEach((t,i)=>t.addEventListener("click",()=>{setWhy(i);whyPlay();}));
-const whySec=document.getElementById("why");
-if(whySec){
-  new IntersectionObserver((e)=>{whyVisible=e[0].isIntersecting; setWhy(whyIdx); whyPlay();},{threshold:.35}).observe(whySec);
-  whySec.addEventListener("mouseenter",()=>clearInterval(whyTimer));
-  whySec.addEventListener("mouseleave",()=>{setWhy(whyIdx);whyPlay();});
-  whySec.addEventListener("focusin",()=>clearInterval(whyTimer));
-  whySec.addEventListener("focusout",()=>{setWhy(whyIdx);whyPlay();});
-}
-setWhy(0);
+baBtns.forEach(b=>b.addEventListener("click",()=>setBa(b.dataset.ba)));
+setBa("public");
 
 /* count-ups */
 const countIo = new IntersectionObserver((entries) => {

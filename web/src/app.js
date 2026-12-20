@@ -295,8 +295,9 @@ async function backfillHistory(addr) {
     const logsProvider = new ethers.JsonRpcProvider(CONFIG.logsRpcUrl || CONFIG.rpcUrl);
     const iface = new ethers.Interface(PRYVA_ABI);
     const latest = await logsProvider.getBlockNumber();
-    const cached = Number(localStorage.getItem(`pryva-history-block:${me}`) || 0);
-    const fromBlock = cached > 0 ? Math.max(0, cached - 50) : Math.max(0, latest - 300000);
+    // Always scan full contract history: a cached block from a
+    // rate-limited empty scan permanently hid older transactions.
+    const fromBlock = Math.max(0, latest - 400000);
     const ranges = [];
     for (let from = fromBlock; from <= latest; from += 10000) {
       ranges.push([from, Math.min(from + 9999, latest)]);

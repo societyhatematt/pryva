@@ -17,7 +17,7 @@ const pryvaChain = {
 
 function Bridge({ bridge }) {
   const { ready, authenticated, user, logout, createWallet } = usePrivy();
-  const { login } = useLogin({ onError: (e) => bridge.log(`Sign in failed: ${e?.message || e}`, true) });
+  const { login } = useLogin({ onError: (e) => { if (!/exited_auth_flow/i.test(String(e?.message || e))) bridge.log(`Sign in failed: ${e?.message || e}`, true); } });
   const { wallets, ready: walletsReady } = useWallets();
   const connectingRef = useRef(null);
   const connectAttemptRef = useRef({ address: null, at: 0 });

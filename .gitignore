@@ -7,3 +7,4 @@ web/node_modules/
 web/dist/
 .faucet.json
 .e2e-v2-wallets.json
+.handle-wallets.json

@@ -22,6 +22,7 @@ const dispenser = faucetKey ? new ethers.Wallet(faucetKey, provider) : null;
 // acceptable for a testnet demo faucet holding a small balance.
 const rateLimiter = new FaucetRateLimiter(cooldownMs);
 let sendQueue = Promise.resolve();
+let infoCache = { at: 0, body: null };
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -37,7 +38,7 @@ const mime = {
 };
 
 function sendJson(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json" });
+  res.writeHead(status, { "content-type": "application/json", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" });
   res.end(JSON.stringify(body));
 }
 
@@ -83,14 +84,20 @@ async function handleFaucetPost(req, res) {
   const ip = clientIp(req);
   const now = Date.now();
 
-  const limit = rateLimiter.check(address, ip, now);
+  const origin = req.headers.origin;
+  if (origin && !/^https:\/\/(pryva-production\.up\.railway\.app|localhost(:\d+)?)$/.test(origin)) {
+    return sendJson(res, 403, { error: "Origin not allowed." });
+  }
+  const limit = rateLimiter.reserve(address, ip, now);
   if (!limit.ok) {
-    const who = limit.reason === "address" ? "This address" : "This network";
+    const who = limit.reason === "address" ? "This address" : limit.reason === "global" ? "The faucet" : "This network";
     return sendJson(res, 429, { error: `${who} already claimed. Try again in about ${limit.retryHours}h.` });
   }
 
   // Serialize sends so concurrent claims cannot reuse a nonce.
   const job = sendQueue.then(async () => {
+    const network = await provider.getNetwork();
+    if (Number(network.chainId) !== 97) throw new Error("Faucet is on the wrong network.");
     const balance = await provider.getBalance(dispenser.address);
     if (balance < claimWei) throw new Error("Faucet is empty right now. Use the BNB Chain faucet instead.");
     const tx = await dispenser.sendTransaction({ to: address, value: claimWei });
@@ -102,7 +109,6 @@ async function handleFaucetPost(req, res) {
 
   try {
     const hash = await job;
-    rateLimiter.record(address, ip, now);
     return sendJson(res, 200, {
       ok: true,
       address,
@@ -111,7 +117,8 @@ async function handleFaucetPost(req, res) {
       explorerUrl: `${explorerUrl}/tx/${hash}`,
     });
   } catch (e) {
-    return sendJson(res, 502, { error: e.message || "Faucet send failed. Try again." });
+    rateLimiter.release(address, ip, limit.reservedAt);
+    return sendJson(res, 502, { error: "Faucet send failed. Try again." });
   }
 }
 
@@ -120,11 +127,14 @@ const server = createServer(async (req, res) => {
 
   if (url.pathname === "/api/faucet") {
     try {
-      if (req.method === "GET") return sendJson(res, 200, await faucetInfo());
+      if (req.method === "GET") {
+        if (Date.now() - infoCache.at > 15000) infoCache = { at: Date.now(), body: await faucetInfo() };
+        return sendJson(res, 200, infoCache.body);
+      }
       if (req.method === "POST") return await handleFaucetPost(req, res);
       return sendJson(res, 405, { error: "Method not allowed." });
     } catch (e) {
-      return sendJson(res, 502, { error: e.message || "Faucet unavailable." });
+      return sendJson(res, 502, { error: "Faucet unavailable." });
     }
   }
 
@@ -138,6 +148,8 @@ const server = createServer(async (req, res) => {
   const file = join(root, path);
   const headers = {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
   };
   try {
     const body = await readFile(file);

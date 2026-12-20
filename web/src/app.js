@@ -121,7 +121,7 @@ function historyKey(addr) { return `pryva-history:${addr.toLowerCase()}`; }
 function loadHistory(addr) {
   historyAccount = addr || null;
   try {
-    historyEntries = addr ? JSON.parse(localStorage.getItem(historyKey(addr)) || "[]") : [];
+    historyEntries = addr ? JSON.parse(localStorage.getItem(historyKey(addr)) || "[]").map(({ amountText, ...rest }) => rest) : [];
     if (!Array.isArray(historyEntries)) historyEntries = [];
   } catch { historyEntries = []; }
   renderHistory();
@@ -130,7 +130,7 @@ function loadHistory(addr) {
 function saveHistory() {
   if (!historyAccount) return;
   try {
-    localStorage.setItem(historyKey(historyAccount), JSON.stringify(historyEntries.slice(0, 100)));
+    localStorage.setItem(historyKey(historyAccount), JSON.stringify(historyEntries.slice(0, 100).map(({ amountText, ...rest }) => rest)));
     localStorage.setItem("pryva-history-last", historyAccount);
   } catch { /* storage full or blocked, history stays in memory */ }
 }
@@ -200,7 +200,7 @@ function renderHistory() {
       <span class="history-icon kind-${escapeHtml(e.kind || "tx")}">${icon}</span>
       <span class="history-main">
         <strong>${escapeHtml(e.title)}</strong>
-        <small>${escapeHtml(e.subtitle || time)} · <span class="status-${e.status}">${status}</span></small>
+        <small>${escapeHtml(e.subtitle || time)} · <span class="status-${["pending","failed","confirmed"].includes(e.status) ? e.status : "confirmed"}">${status}</span></small>
       </span>
       <span class="history-amount">${escapeHtml(e.amountText || "•••• cUSDC")}</span>
     </button>`;
@@ -224,7 +224,7 @@ function openTxSheet(id) {
   $("tx-sheet-amount").textContent = e.amountText || "•••• cUSDC (sealed)";
   const pill = $("tx-sheet-status");
   pill.textContent = e.status === "pending" ? "Pending" : e.status === "failed" ? "Failed" : "Confirmed";
-  pill.className = `tx-status-pill status-${e.status}`;
+  pill.className = `tx-status-pill status-${["pending","failed","confirmed"].includes(e.status) ? e.status : "confirmed"}`;
   const party = e.to || e.from;
   $("tx-sheet-to-row").hidden = !party;
   if (party) {
@@ -250,8 +250,7 @@ function closeTxSheet() {
 }
 
 function initHistory() {
-  const last = localStorage.getItem("pryva-history-last");
-  loadHistory(account || last);
+loadHistory(account);
   $("tx-sheet-close").addEventListener("click", closeTxSheet);
   $("tx-sheet-backdrop").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) closeTxSheet();
@@ -624,6 +623,7 @@ async function disconnect() {
   $("input-handle").disabled = false; $("input-handle").value = "";
   $("btn-register").textContent = "Claim handle"; $("handle-status").textContent = "";
   balanceCache = { value: null, account: null, at: 0 };
+  historyEntries = []; historyAccount = null; renderHistory();
   payslipCache.clear();
   hideBalance();
   hidePayslip();
@@ -789,6 +789,7 @@ async function fund() {
   });
   toast("Confidential balance funded");
   balanceCache = { value: null, account: null, at: 0 };
+  historyEntries = []; historyAccount = null; renderHistory();
   hideBalance();
   await refreshWallet();
   maybeAdvanceFromSetup();
@@ -881,8 +882,8 @@ function payrollRow(handle = "", amount = "") {
   const row = document.createElement("div");
   row.className = "payroll-row";
   row.innerHTML = `
-    <label>Handle<div class="handle-input"><span>@</span><input class="pr-handle" type="text" placeholder="designer" value="${handle}" autocomplete="off"></div></label>
-    <label>Salary (cUSDC)<input class="pr-amount" type="number" min="0" step="any" placeholder="300" value="${amount}"></label>
+    <label>Handle<div class="handle-input"><span>@</span><input class="pr-handle" type="text" placeholder="designer" value="${escapeHtml(handle)}" autocomplete="off"></div></label>
+    <label>Salary (cUSDC)<input class="pr-amount" type="number" min="0" step="any" placeholder="300" value="${escapeHtml(amount)}"></label>
     <button type="button" class="row-remove" aria-label="Remove person">×</button>`;
   row.querySelector(".row-remove").addEventListener("click", () => { row.remove(); updatePayrollCount(); });
   return row;
@@ -1132,8 +1133,9 @@ async function claimFaucet(addressOverride = null, { auto = false } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Faucet claim failed. Try again.");
+  const safeExplorer = /^https:\/\/testnet\.bscscan\.com\/tx\/0x[0-9a-fA-F]{64}$/.test(data.explorerUrl || "") ? data.explorerUrl : null;
   $("faucet-status").innerHTML =
-    `Sent 0.005 tBNB to ${short(data.address)}. <a href="${data.explorerUrl}" target="_blank" rel="noreferrer">View tx</a>`;
+    `Sent 0.005 tBNB to ${short(data.address)}.${safeExplorer ? ` <a href="${safeExplorer}" target="_blank" rel="noreferrer">View tx</a>` : ""}`;
   $("faucet-bar").classList.add("claimed");
   const faucetHash = (data.explorerUrl || "").match(/0x[0-9a-fA-F]{64}/)?.[0] || null;
   addHistoryFor(data.address, {

@@ -463,7 +463,7 @@ docs/screenshots/        README screenshots
 LICENSE                  MIT
 ```
 
-## Known limitations
+## Known Limitations & Road to Mainnet (v3)
 
 - **Handle claims are first-come.** `registerHandle` does not yet prove
   control of the matching social account. A signed claim code posted
@@ -484,7 +484,7 @@ LICENSE                  MIT
   full wallet flow was run in headless Chromium against the live site
   on 2026-12-19: connect, claim handle, mint and wrap, set operator,
   pay `@mattdreams` 10 sealed
-  ([`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c0c842ac99)),
+  ([`0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99`](https://testnet.bscscan.com/tx/0xbcab6592a7e93f31db2fa2dbdbaf03b592773990ee531380fc56c3a0c842ac99)),
   reveal payslip as 10.0 cUSDC test, reveal balance, zero console
   errors. Email sign up through Privy is confirmed end to end on
   2026-12-19: sign up, embedded wallet created, gas sponsored, mint
@@ -496,3 +496,18 @@ LICENSE                  MIT
   UI.
 - **Unaudited, testnet only.** No audit, no mainnet deployment, no real
   funds. Addresses, handles and timing remain public by design.
+
+- **ERC-7984 silent-zero semantics.** Insufficient confidential balance
+  settles an encrypted 0 rather than reverting, standard FHE behavior
+  to avoid leaking balance bounds. The UI warns where it can.
+- **Aggregate and threshold leaks.** A single-employee payroll exposes
+  that salary via the run total to whoever can decrypt the total, and
+  repeated threshold proofs could narrow a range.
+- **Approval and permit scope.** Operator approval covers the
+  confidential balance for 7 days. Decryption permits last 7 days.
+- **Income proof scope.** Threshold proofs cover gross inflows through
+  Pryva. Self or alt-wallet inflows are not excluded on v2.
+- **Road to mainnet (v3 contract).** Self-payment exclusion on earned
+  credit, onchain handle normalization and empty-handle guard,
+  registered-but-unclaimed escrow refund path, paginated claimPending,
+  income proof snapshot IDs, signed social-proof handle verification.

@@ -48,11 +48,11 @@ test("config points at BSC testnet and a PryvaPay address", () => {
   assert.match(config, /pryvaPay: "0x[0-9a-fA-F]{40}"/);
 });
 
-test("faucet rate limiter blocks address and IP during cooldown", () => {
-  const limiter = new FaucetRateLimiter(1000);
-  assert.equal(limiter.check("0xABC", "1.2.3.4", 100).ok, true);
-  limiter.record("0xABC", "1.2.3.4", 100);
-  assert.equal(limiter.check("0xabc", "9.9.9.9", 200).reason, "address");
-  assert.equal(limiter.check("0xDEF", "1.2.3.4", 200).reason, "ip");
+test("faucet rate limiter reserves atomically, caps IP and global", () => {
+  const limiter = new FaucetRateLimiter(1000, { ipDailyCap: 2, globalDailyCap: 3 });
+  assert.equal(limiter.reserve("0xABC", "1.2.3.4", 100).ok, true);
+  assert.equal(limiter.reserve("0xabc", "9.9.9.9", 200).reason, "address");
+  assert.equal(limiter.reserve("0xDEF", "1.2.3.4", 200).ok, true);
+  assert.equal(limiter.reserve("0x123", "1.2.3.4", 200).reason, "ip");
   assert.equal(limiter.check("0xABC", "1.2.3.4", 1200).ok, true);
 });

@@ -64,11 +64,27 @@ function onScroll() {
 window.addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 
+
+/* hex cipher scramble */
+function scrambleText(el,targetText,durationMs=280){
+  if(!el) return;
+  if(reduced){el.textContent=targetText;return;}
+  const chars="0123456789abcdef"; const start=performance.now();
+  const frame=(now)=>{
+    const t=Math.min(1,(now-start)/durationMs);
+    const resolved=Math.floor(t*targetText.length);
+    el.textContent=targetText.split("").map((c,i)=>i<resolved||c===" "||c==="."||c==="$"||c==="…" ? c : chars[Math.floor(Math.random()*16)]).join("");
+    if(t<1) requestAnimationFrame(frame); else el.textContent=targetText;
+  };
+  requestAnimationFrame(frame);
+}
+
 /* hero reveal + gauge + proof bars */
 const heroAmount = document.getElementById("hero-amount");
 document.getElementById("hero-reveal")?.addEventListener("click", (e) => {
   const shown = heroAmount.classList.toggle("revealed");
   e.currentTarget.textContent = shown ? "Hide" : "Reveal";
+  scrambleText(heroAmount, "$250.00");
 });
 setTimeout(() => {
   document.getElementById("gauge-fill").style.width = "100%";
@@ -87,18 +103,21 @@ const baBtns=[...document.querySelectorAll(".ba-btn")];
 function setBa(mode){
   const sealed=mode==="pryva";
   baBtns.forEach(b=>{const on=b.dataset.ba===mode;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));});
+  const activeBtn=baBtns.find(b=>b.dataset.ba===mode), thumb=document.querySelector(".ba-thumb");
+  if(activeBtn&&thumb){thumb.style.width=activeBtn.offsetWidth+"px";thumb.style.transform=`translateX(${activeBtn.offsetLeft-5}px)`;}
   document.getElementById("ba-card")?.classList.toggle("sealed",sealed);
   const head=document.getElementById("ba-head"), chip=document.getElementById("ba-chip"),
     amt=document.getElementById("ba-amount"), cap=document.getElementById("ba-caption");
   if(head) head.textContent=sealed?"Pryva payment":"Block explorer";
   if(chip) chip.textContent=sealed?"Sealed":"Public";
-  if(amt){amt.textContent=sealed?"0x8f3a…c41d":"250.00 USDC";amt.classList.toggle("blurred",sealed);}
+  if(amt){amt.classList.toggle("blurred",sealed);scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
   document.querySelectorAll(".ba-amt").forEach(el=>el.classList.toggle("blurred",sealed));
   if(cap) cap.textContent=sealed
     ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only the receiver reveals theirs."
     :"Visible to anyone with the link. Competitors, coworkers, strangers, everyone.";
 }
 baBtns.forEach(b=>b.addEventListener("click",()=>setBa(b.dataset.ba)));
+window.addEventListener("resize",()=>setBa(document.querySelector(".ba-btn.active")?.dataset.ba||"public"));
 setBa("public");
 
 /* count-ups */

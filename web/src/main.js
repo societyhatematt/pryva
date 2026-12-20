@@ -41,7 +41,7 @@ function route() {
         console.error("app load", e);
         appStarted = false;
         const st = document.getElementById("tx-status");
-        if (st) { st.hidden = false; st.textContent = "App failed to load. Tap a tab or refresh to retry."; }
+        if (st) { st.hidden = false; st.textContent = `App failed to load: ${e?.message || e}`; }
       });
     }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {

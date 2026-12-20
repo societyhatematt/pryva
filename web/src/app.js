@@ -356,6 +356,8 @@ async function backfillHistory(addr) {
       const handle = a.handleHash ? handleByHash.get(a.handleHash) : null;
       if (ev.name === "HandleRegistered") {
         entries.push({ ...base, kind: "handle", title: `Claimed @${a.handle}`, to: `@${a.handle}` });
+        try { localStorage.setItem(`pryva-handle:${addr}`, `@${a.handle}`); } catch { /* ignore */ }
+        if (account && account.toLowerCase() === me) $("wallet-handle").textContent = `@${a.handle}`;
       } else if (ev.name === "PaymentSealed") {
         if (mine(a.sender) && a.runId !== 0n) continue; // payroll row covers it
         if (mine(a.sender)) {
@@ -1147,7 +1149,7 @@ function selectTab(name, { focus = false, updateHash = true, user = false } = {}
   if (user) userPickedTab = true;
   currentTab = name;
   trackPageview(`/pay?tab=${name}`);
-  if (name === "history" && account) backfillHistory(account);
+  if (name === "history" && account) { backfillDone.delete(account.toLowerCase()); backfillHistory(account); }
   if ((name === "pay" || name === "payroll") && account) {
     // Prefetch what the sign path needs before the tap.
     prewarmFhe(readProvider);

@@ -504,3 +504,25 @@ input.invalid{outline:2px solid #b3261e!important;outline-offset:1px}
 .network-field span{font-size:.78rem;font-weight:800;color:#65636D}
 .network-field code{font-family:var(--mono);font-size:.82rem;color:#211F26;overflow-wrap:anywhere}
 @media(max-width:560px){.network-field{grid-template-columns:minmax(0,1fr) auto}.network-field span{grid-column:1/-1}}
+
+/* Short / ~800px-wide windows: compact the fixed rail so Faucet,
+   Docs and Home never overlap History or Proof. */
+@media (min-width:761px) and (max-height:820px){
+  .app-rail{padding:10px 10px 8px;overflow:hidden}
+  .rail-brand{margin-bottom:10px;gap:2px}
+  .rail-brand .logo-mark{width:30px;height:28px}
+  .app-tabs{top:76px;gap:3px}
+  .app-tabs .app-tab{min-height:50px;padding:6px 4px;gap:2px}
+  .rail-icon{font-size:1rem}
+  .rail-bottom{gap:2px}
+  .rail-faucet-btn{margin-bottom:6px;padding:7px 4px;gap:1px}
+  .rail-faucet-btn span:first-child{font-size:1rem}
+  .rail-bottom a{padding:6px 4px;gap:1px}
+}
+@media (min-width:761px) and (max-height:640px){
+  .rail-brand span{display:none}
+  .rail-brand{margin-bottom:6px}
+  .app-tabs{top:54px}
+  .app-tabs .app-tab{min-height:44px}
+  .rail-bottom a{padding:4px}
+}

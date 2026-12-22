@@ -10,6 +10,7 @@ import { track, trackPageview } from "./analytics.js";
 import { clearChunkReloadGuard, reloadOnceForChunk } from "./chunk-retry.js";
 import { shouldOpenOnboarding } from "./onboarding.js";
 import { addChainAttempts, isUserRejection, manualNetworkFields } from "./wallet-chain.js";
+import { dedupeHistoryEntries, mergeHistoryEntryLists, sameHistoryEntry, upsertHistoryEntry } from "./history.js";
 
 const $ = (id) => document.getElementById(id);
 // Fast reads: fallback across public endpoints, first answer wins.
@@ -282,29 +283,30 @@ function historyKey(addr) { return `pryva-history:${addr.toLowerCase()}`; }
 function loadHistory(addr) {
   historyAccount = addr || null;
   try {
-    historyEntries = addr ? JSON.parse(localStorage.getItem(historyKey(addr)) || "[]").map(({ amountText, ...rest }) => rest) : [];
-    if (!Array.isArray(historyEntries)) historyEntries = [];
+    const raw = addr ? JSON.parse(localStorage.getItem(historyKey(addr)) || "[]") : [];
+    historyEntries = dedupeHistoryEntries(Array.isArray(raw) ? raw.map(({ amountText, ...rest }) => rest) : []);
+    // Persist the cleaned list so ghost Pending duplicates stay gone.
+    if (addr && JSON.stringify(raw) !== JSON.stringify(historyEntries)) saveHistory();
   } catch { historyEntries = []; }
   renderHistory();
+  syncShellSummary();
 }
 
 function saveHistory() {
   if (!historyAccount) return;
   try {
-    localStorage.setItem(historyKey(historyAccount), JSON.stringify(historyEntries.slice(0, 100).map(({ amountText, ...rest }) => rest)));
+    historyEntries = dedupeHistoryEntries(historyEntries);
+    localStorage.setItem(historyKey(historyAccount), JSON.stringify(historyEntries.map(({ amountText, ...rest }) => rest)));
     localStorage.setItem("pryva-history-last", historyAccount);
   } catch { /* storage full or blocked, history stays in memory */ }
 }
 
 function upsertHistory(entry) {
-  const key = entry.hash || entry.id;
-  const i = historyEntries.findIndex((e) => (e.hash || e.id) === key);
-  if (i >= 0) historyEntries[i] = { ...historyEntries[i], ...entry };
-  else historyEntries.unshift(entry);
-  historyEntries.sort((a, b) => b.ts - a.ts);
+  historyEntries = upsertHistoryEntry(historyEntries, entry);
   saveHistory();
   renderHistory();
-  return historyEntries.find((e) => (e.hash || e.id) === key);
+  syncShellSummary();
+  return historyEntries.find((e) => sameHistoryEntry(e, entry));
 }
 
 function addHistoryFor(addr, entry) {
@@ -316,8 +318,8 @@ function addHistoryFor(addr, entry) {
   }
   try {
     const list = JSON.parse(localStorage.getItem(historyKey(addr)) || "[]");
-    if (!list.some((e) => e.hash && e.hash === entry.hash)) list.unshift(entry);
-    localStorage.setItem(historyKey(addr), JSON.stringify(list.slice(0, 100)));
+    const { amountText, ...stored } = entry;
+    localStorage.setItem(historyKey(addr), JSON.stringify(upsertHistoryEntry(Array.isArray(list) ? list : [], stored)));
   } catch { /* ignore */ }
   return entry;
 }
@@ -373,7 +375,7 @@ function renderHistory() {
 
 let sheetEntry = null;
 function openTxSheet(id) {
-  const e = historyEntries.find((x) => (x.hash || x.id) === id);
+  const e = historyEntries.find((x) => x.hash === id || x.id === id);
   if (!e) return;
   sheetEntry = e;
   $("tx-sheet-icon").textContent = e.kind === "pay" && e.to?.startsWith("@")
@@ -425,20 +427,10 @@ loadHistory(account);
 }
 
 function mergeHistoryEntries(incoming) {
-  for (const entry of incoming) {
-    const key = entry.hash || entry.id;
-    const i = historyEntries.findIndex((e) => (e.hash || e.id) === key);
-    if (i >= 0) {
-      // Local rows know amounts and titles, onchain rows fill the gaps.
-      historyEntries[i] = { ...entry, ...historyEntries[i], status: "confirmed" };
-    } else {
-      historyEntries.push(entry);
-    }
-  }
-  historyEntries.sort((a, b) => b.ts - a.ts);
-  historyEntries = historyEntries.slice(0, 100);
+  historyEntries = mergeHistoryEntryLists(historyEntries, incoming);
   saveHistory();
   renderHistory();
+  syncShellSummary();
 }
 
 /* Onchain backfill: local history only knows transactions sent from
@@ -650,6 +642,7 @@ async function sendTx(label, txPromise, meta = {}) {
 
 function setStep(name, done) {
   document.querySelector(`#steps [data-step="${name}"]`)?.classList.toggle("done", done);
+  syncShellSummary();
 }
 
 function refreshButtons() {
@@ -847,7 +840,8 @@ async function disconnect() {
   payslipCache.clear();
   hideBalance();
   hidePayslip();
-  setStep("connect", false);
+  for (const step of ["connect", "handle", "fund", "operator", "pay"]) setStep(step, false);
+  lastSetupComplete = false;
   refreshButtons();
   toast("Disconnected");
   logActivity("Wallet disconnected from Pryva.");
@@ -1491,13 +1485,26 @@ function syncShellSummary() {
   const gas = $("wallet-tbnb")?.textContent?.trim();
   if ($("readiness-balance")) $("readiness-balance").textContent = balance;
   if ($("readiness-handle")) $("readiness-handle").textContent = handle && handle !== "-" ? handle : (account ? short(account) : "Sign in to load your handle");
-  if ($("readiness-gas")) $("readiness-gas").textContent = gas && gas !== "-" ? `${gas} tBNB` : "Sponsored";
-  const done = document.querySelectorAll("#steps li.done").length;
-  const setupText = done >= 5 ? "Complete" : `${done} of 5 done`;
-  if ($("readiness-setup")) $("readiness-setup").textContent = setupText;
-  if ($("workspace-setup")) $("workspace-setup").textContent = done >= 5 ? "Workspace ready" : "Finish your workspace";
+  if ($("readiness-gas")) $("readiness-gas").textContent = gas && gas !== "-" ? `${gas.replace(/\s*tBNB$/i, "")} tBNB` : "Sponsored";
+  // Setup is connect + handle + funds + approval. Paying privately is
+  // the outcome, not a setup requirement, so it never holds the badge.
+  if (historyEntries.some((e) => ["pay", "payroll"].includes(e.kind) && e.status === "confirmed")) {
+    document.querySelector('#steps [data-step="pay"]')?.classList.add("done");
+  }
+  const required = ["connect", "handle", "fund", "operator"];
+  const done = required.filter((name) =>
+    document.querySelector(`#steps [data-step="${name}"]`)?.classList.contains("done")).length;
+  const complete = done >= required.length;
+  if ($("readiness-setup")) $("readiness-setup").textContent = complete ? "Complete" : `${done} of ${required.length} done`;
+  if ($("workspace-setup")) $("workspace-setup").textContent = complete ? "Workspace ready" : "Finish your workspace";
   const setupBadge = $("badge-setup");
-  if (setupBadge) { setupBadge.textContent = String(Math.max(0, 5 - done)); setupBadge.hidden = done >= 5; }
+  if (setupBadge) { setupBadge.textContent = String(Math.max(0, required.length - done)); setupBadge.hidden = complete; }
+  const intro = $("setup-intro");
+  if (intro) {
+    intro.innerHTML = complete
+      ? "<strong>Setup complete.</strong> Your handle, test cUSDC and approval are ready. Pay anyone by handle."
+      : "<strong>Setup first.</strong> Connect, claim your handle, get test cUSDC and approve Pryva. Then pay anyone by handle.";
+  }
   const historyBadge = $("badge-history");
   if (historyBadge) { historyBadge.textContent = String(historyEntries.length); historyBadge.hidden = !historyEntries.length; }
 }

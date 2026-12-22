@@ -42,6 +42,18 @@ function jumpToTop() {
 }
 
 let wasPay = false;
+function scrollToAnchor(target, behavior = reduced ? "auto" : "smooth") {
+  if (!target) return;
+  if (target.id === "about") {
+    // Land where the scroll-lit statement is fully readable, not at
+    // its faded first frame.
+    const travel = Math.max(0, target.offsetHeight - window.innerHeight);
+    const top = target.getBoundingClientRect().top + window.scrollY + travel * 0.99;
+    window.scrollTo({ top, behavior });
+    return;
+  }
+  target.scrollIntoView({ behavior, block: "start" });
+}
 function clearToast() {
   const el = document.getElementById("toast");
   if (el) { el.className = ""; el.textContent = ""; }
@@ -85,7 +97,7 @@ function route() {
     }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
     const st = document.getElementById("tx-status"); if (st) { st.hidden = true; st.textContent = ""; }
-    document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    scrollToAnchor(document.querySelector(location.hash));
   } else {
     jumpToTop();
   }
@@ -100,7 +112,7 @@ document.addEventListener("click", (e) => {
   if (!target) return;
   e.preventDefault();
   history.pushState(null, "", a.getAttribute("href"));
-  target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  scrollToAnchor(target);
 });
 
 /* Landing Sign in: enter the app and open Privy as soon as it loads. */
@@ -204,7 +216,7 @@ function setBa(mode){
   if(amt){amt.classList.remove("blurred");amt.style.color=sealed?"var(--accent)":"";scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
   document.querySelectorAll(".ba-amt").forEach(el=>el.classList.toggle("blurred",sealed));
   if(cap) cap.textContent=sealed
-    ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only the receiver reveals theirs."
+    ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only sender and receiver can reveal it."
     :"Visible to anyone with the link. Competitors, coworkers, strangers, everyone.";
 }
 baBtns.forEach(b=>b.addEventListener("click",()=>setBa(b.dataset.ba)));

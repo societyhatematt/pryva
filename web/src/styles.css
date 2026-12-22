@@ -416,3 +416,9 @@ body{background:#F2EFF3;color:#211F26}
   #view-landing .nav-cta #nav-signin{display:inline-flex;padding:.55rem .7rem;font-size:.95rem}
   .contact-method{min-width:100%}
 }
+
+/* About statement: shorter scrub, readable anchor landing */
+.scroll-statement{height:148vh;scroll-margin-top:0}
+.scroll-statement-sticky{min-height:100svh;padding:4.5rem 0 3rem;box-sizing:border-box}
+@media(max-width:820px){.scroll-statement{height:140vh}}
+@media(prefers-reduced-motion:reduce){.scroll-statement{height:auto}.scroll-statement-sticky{min-height:0;padding:5rem 0}}

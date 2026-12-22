@@ -77,7 +77,7 @@
         <div class="scroll-statement-sticky">
           <p class="scroll-statement-text" id="scroll-statement-text">Your salary should not be public. Pryva seals every amount, while handles and timing stay honest and visible.</p>
           <div class="proof-row" aria-label="Pryva proof points">
-            <span>Sealed by default</span><span>Receiver reveals theirs</span><span>Live on BSC testnet</span>
+            <span>Sealed by default</span><span>Sender &amp; receiver reveal</span><span>Live on BSC testnet</span>
           </div>
         </div>
       </section>
@@ -115,7 +115,7 @@
         <div class="cards-3">
           <article class="card reveal"><span class="card-num">1</span><h3>Enter a handle and amount</h3><p>Type @theirhandle, the amount, and an optional note. If they haven't claimed the handle yet, the payment waits in escrow.</p></article>
           <article class="card reveal"><span class="card-num">2</span><h3>The amount is encrypted and sent</h3><p>Your browser encrypts the amount with Zama FHE. Onchain, it's ciphertext. The chain moves money it cannot read.</p></article>
-          <article class="card reveal"><span class="card-num">3</span><h3>They claim and reveal only theirs</h3><p>The receiver connects, claims their handle, and decrypts their own payslip. Everyone else sees a sealed payment.</p></article>
+          <article class="card reveal"><span class="card-num">3</span><h3>Sender and receiver can reveal</h3><p>The receiver connects, claims their handle, and decrypts their own payslip. You can reveal what you sent. Everyone else sees a sealed payment.</p></article>
         </div>
       </section>
 
@@ -318,7 +318,7 @@
       <div id="mobile-faucet-slot"></div>
 
       <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
-        <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup"><span class="rail-icon" aria-hidden="true">✓</span><span>Setup</span><span class="rail-badge" id="badge-setup">5</span></button>
+        <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup"><span class="rail-icon" aria-hidden="true">✓</span><span>Setup</span><span class="rail-badge" id="badge-setup">4</span></button>
         <button class="app-tab" id="tab-btn-pay" role="tab" aria-selected="false" aria-controls="panel-pay" data-app-tab="pay" tabindex="-1"><span class="rail-icon" aria-hidden="true">↗</span><span>Pay</span></button>
         <button class="app-tab" id="tab-btn-payroll" role="tab" aria-selected="false" aria-controls="panel-payroll" data-app-tab="payroll" tabindex="-1"><span class="rail-icon" aria-hidden="true">▦</span><span>Payroll</span></button>
         <button class="app-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="panel-history" data-app-tab="history" tabindex="-1"><span class="rail-icon" aria-hidden="true">◷</span><span>History</span><span class="rail-badge" id="badge-history" hidden>0</span></button>
@@ -327,7 +327,7 @@
       <div class="tx-status" id="tx-status" role="status" aria-live="polite" hidden></div>
 
       <div class="app-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-btn-setup" data-app-panel="setup">
-        <p class="setup-intro"><strong>Setup first.</strong> Connect, claim your handle, get test cUSDC and approve Pryva. Then pay anyone by handle.</p>
+        <p class="setup-intro" id="setup-intro"><strong>Setup first.</strong> Connect, claim your handle, get test cUSDC and approve Pryva. Then pay anyone by handle.</p>
         <ol class="steps" id="steps">
           <li data-step="connect"><span>1</span>Connect wallet</li>
           <li data-step="handle"><span>2</span>Claim your handle</li>

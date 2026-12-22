@@ -6,6 +6,7 @@ import { FaucetRateLimiter } from "../web/faucet-rate-limit.mjs";
 import { PRYVA_ABI } from "../web/src/abi.js";
 import { shouldOpenOnboarding } from "../web/src/onboarding.js";
 import { addChainAttempts, isUserRejection, manualNetworkFields, privyLoginMethods } from "../web/src/wallet-chain.js";
+import { dedupeHistoryEntries, mergeHistoryEntryLists, upsertHistoryEntry } from "../web/src/history.js";
 
 const artifact = JSON.parse(readFileSync("artifacts/PryvaPay.json", "utf8"));
 const abiNames = new Set(artifact.abi.map((x) => x.name).filter(Boolean));
@@ -90,4 +91,41 @@ test("Google login only offered when Privy dashboard enables it", () => {
   assert.deepEqual(privyLoginMethods({ email_auth: true, google_oauth: false, wallet_auth: true }), ["email", "wallet"]);
   assert.deepEqual(privyLoginMethods({ email_auth: true, google_oauth: true, wallet_auth: true }), ["email", "google", "wallet"]);
   assert.deepEqual(privyLoginMethods(null), ["email", "wallet"]);
+});
+
+test("history optimistic pending row is replaced by its confirmed twin", () => {
+  let rows = upsertHistoryEntry([], {
+    id: "local-1-proof", ts: 100, kind: "proof", title: "Created threshold proof",
+    status: "pending", subtitle: "Preparing…",
+  });
+  rows = upsertHistoryEntry(rows, {
+    id: "local-1-proof", hash: "0xabc", ts: 100, kind: "proof",
+    title: "Created threshold proof", status: "pending", subtitle: null,
+  });
+  rows = upsertHistoryEntry(rows, {
+    id: "local-1-proof", hash: "0xabc", ts: 100, kind: "proof",
+    title: "Created threshold proof", status: "confirmed", subtitle: null,
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].status, "confirmed");
+  assert.equal(rows[0].hash, "0xabc");
+  assert.equal(rows[0].subtitle, null);
+});
+
+test("history dedupes stored ghost duplicates and onchain merges", () => {
+  const stored = [
+    { id: "local-2-payroll", ts: 200, kind: "payroll", title: "Payroll", status: "pending", subtitle: "Encrypting…" },
+    { id: "local-2-payroll", hash: "0xdef", ts: 200, kind: "payroll", title: "Payroll", status: "confirmed", subtitle: null },
+    { id: "local-3-share", ts: 300, kind: "proof", title: "Shared payslip", status: "pending", subtitle: "Preparing…" },
+    { id: "0x123", hash: "0x123", ts: 300, kind: "proof", title: "Shared payslip", status: "confirmed" },
+  ];
+  // The share ghost has no shared id/hash yet, so it survives load
+  // dedupe until the onchain row carrying its local id merges in.
+  assert.equal(dedupeHistoryEntries(stored).length, 3);
+  const merged = mergeHistoryEntryLists(dedupeHistoryEntries(stored), [
+    { id: "0xdef", hash: "0xdef", ts: 201, kind: "payroll", title: "Payroll · 1 person", status: "confirmed" },
+  ]);
+  assert.equal(merged.filter((e) => e.hash === "0xdef").length, 1);
+  assert.equal(merged.find((e) => e.hash === "0xdef").status, "confirmed");
+  assert.equal(merged.find((e) => e.hash === "0xdef").subtitle, null);
 });

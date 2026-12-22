@@ -43,6 +43,25 @@ const parseAmt = (v) => ethers.parseUnits(String(v).trim(), CONFIG.tokenDecimals
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const memoHash = (note) => ethers.keccak256(ethers.toUtf8Bytes(note || "pryva payment"));
 
+function validateAmountInput(input, { allowZero = false } = {}) {
+  if (!input || input.dataset.amountValidated) return;
+  input.dataset.amountValidated = "1";
+  const check = () => {
+    const v = input.value.trim();
+    const n = Number(v);
+    let msg = "";
+    if (v && (!Number.isFinite(n) || n < 0)) msg = "Enter an amount of zero or more. Negative amounts are not accepted.";
+    else if (v && !allowZero && n === 0) msg = "Enter an amount above zero.";
+    input.setCustomValidity(msg);
+    input.classList.toggle("invalid", Boolean(msg));
+    input.title = msg;
+    return !msg;
+  };
+  input.addEventListener("input", check);
+  input.addEventListener("change", () => { if (!check()) input.reportValidity(); });
+  check();
+}
+
 /* ---- time-to-sign caches ----
    The sign popup is late when ethers first asks the wallet provider
    for estimateGas, nonce and fee data, each a slow roundtrip through
@@ -507,6 +526,7 @@ function refreshButtons() {
   document.getElementById("view-pay")?.classList.toggle("logged-out", !on);
   $("btn-metamask").hidden = !privyConfigured || on;
   $("demo-banner").classList.toggle("hidden", on);
+  updateFaucetValidation();
 }
 
 /* ---------------- wallet ---------------- */
@@ -589,7 +609,8 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
 async function connect() {
   if (!window.ethereum) {
     toast(privyConfigured ? "No MetaMask found. Sign up with email instead." : "No wallet found. Install MetaMask, then reload.", true);
-    logActivity("No injected wallet (window.ethereum) found, demo mode.", true);
+    logActivity(privyConfigured ? "No MetaMask in this browser. Sign up with email above instead." : "No wallet in this browser. Install MetaMask, then reload.", true);
+    setTimeout(() => { const el = $("tx-status"); if (el && /MetaMask|No wallet/.test(el.textContent)) { el.hidden = true; el.textContent = ""; } }, 6000);
     return;
   }
   await connectWithProvider(window.ethereum, { source: "metamask" });
@@ -716,8 +737,10 @@ function contracts() {
 /* ---------------- actions ---------------- */
 
 async function checkHandle(inputId, statusId) {
-  const h = normalizeHandle($(inputId).value);
-  const status = $(statusId);
+  const inputEl = typeof inputId === "string" ? $(inputId) : inputId;
+  const h = normalizeHandle(inputEl.value);
+  const status = typeof statusId === "string" ? $(statusId) : statusId;
+  const isSetup = statusId === "handle-status";
   if (!h) { status.textContent = ""; return null; }
   if (!validHandle(h)) {
     status.textContent = "2–32 chars: letters, numbers, . _ -";
@@ -730,14 +753,19 @@ async function checkHandle(inputId, statusId) {
       ? cached.owner
       : await pryvaRead.resolveHandle(h).then((o) => { handleCache.set(h, { owner: o, at: Date.now() }); return o; });
     if (owner === ethers.ZeroAddress) {
-      status.textContent = `@${h} is unclaimed, payments to it escrow until claimed.`;
+      status.textContent = isSetup ? `@${h} is available.` : `@${h} is unclaimed, payments to it escrow until claimed.`;
       status.className = "field-note";
     } else if (account && owner.toLowerCase() === account.toLowerCase()) {
       status.textContent = `@${h} is yours ✓`;
       status.className = "field-note ok";
     } else {
-      status.textContent = `@${h} is claimed (${short(owner)}). Payments go straight to them.`;
-      status.className = "field-note ok";
+      if (isSetup) {
+        status.textContent = `@${h} is taken. Choose another handle.`;
+        status.className = "field-note warn";
+      } else {
+        status.textContent = `@${h} is claimed (${short(owner)}). Payments go straight to them.`;
+        status.className = "field-note ok";
+      }
     }
   } catch { status.textContent = ""; }
   return h;
@@ -899,8 +927,18 @@ function payrollRow(handle = "", amount = "") {
   row.innerHTML = `
     <label>Handle<div class="handle-input"><span>@</span><input class="pr-handle" type="text" placeholder="designer" value="${escapeHtml(handle)}" autocomplete="off"></div></label>
     <label>Salary (cUSDC)<input class="pr-amount" type="number" min="0" step="any" placeholder="300" value="${escapeHtml(amount)}"></label>
-    <button type="button" class="row-remove" aria-label="Remove person">×</button>`;
+    <button type="button" class="row-remove" aria-label="Remove person">×</button>
+    <p class="field-note pr-status" aria-live="polite"></p>`;
   row.querySelector(".row-remove").addEventListener("click", () => { row.remove(); updatePayrollCount(); });
+  let rowDebounce;
+  const handleInput = row.querySelector(".pr-handle");
+  const statusEl = row.querySelector(".pr-status");
+  handleInput.addEventListener("input", () => {
+    clearTimeout(rowDebounce);
+    rowDebounce = setTimeout(() => checkHandle(handleInput, statusEl), 450);
+  });
+  if (handle) checkHandle(handleInput, statusEl);
+  validateAmountInput(row.querySelector(".pr-amount"));
   return row;
 }
 function updatePayrollCount() {
@@ -1139,6 +1177,22 @@ async function refreshFaucetStatus() {
   } catch { /* local dev without server, keep default copy */ }
 }
 
+function updateFaucetValidation() {
+  const input = $("input-faucet-address"), btn = $("btn-faucet"), note = $("faucet-validation");
+  if (!input || !btn) return;
+  if ($("faucet-bar")?.classList.contains("claimed")) { btn.disabled = true; if (note) note.hidden = true; return; }
+  const value = input.value.trim() || account || "";
+  const valid = ethers.isAddress(value);
+  btn.disabled = !valid || busy;
+  if (note) {
+    note.hidden = valid;
+    note.textContent = !value
+      ? "Paste a wallet address to claim."
+      : "That address does not look valid. Paste a full 0x wallet address.";
+  }
+  input.classList.toggle("invalid", Boolean(value) && !valid);
+}
+
 async function claimFaucet(addressOverride = null, { auto = false } = {}) {
   const address = (addressOverride || $("input-faucet-address").value.trim() || account || "");
   if (!ethers.isAddress(address)) throw new Error("Paste your wallet address first, or connect your wallet.");
@@ -1178,15 +1232,18 @@ let userPickedTab = false;
 let lastSetupComplete = false;
 
 function tabFromHash() {
-  const m = location.hash.match(/[?&]tab=([a-z]+)/);
-  return m && APP_TABS.includes(m[1]) ? m[1] : null;
+  const legacy = location.hash.match(/[?&]tab=([a-z]+)/)?.[1];
+  if (legacy && APP_TABS.includes(legacy)) return legacy;
+  const m = location.hash.match(/^#\/(setup|pay|payroll|history|proof)(?:[?/]|$)/);
+  return m ? m[1] : null;
 }
+function isAppHash() { return Boolean(tabFromHash()); }
 
 function selectTab(name, { focus = false, updateHash = true, user = false } = {}) {
   if (!APP_TABS.includes(name)) name = "setup";
   if (user) { userPickedTab = true; window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
   currentTab = name;
-  trackPageview(`/pay?tab=${name}`);
+  trackPageview(`/${name}`);
   if (name === "history" && account) { backfillDone.delete(account.toLowerCase()); backfillHistory(account); }
   if ((name === "pay" || name === "payroll") && account) {
     // Prefetch what the sign path needs before the tap.
@@ -1209,8 +1266,11 @@ function selectTab(name, { focus = false, updateHash = true, user = false } = {}
     if (active && focus) btn.focus();
   }
   if (updateHash) {
-    const next = `#/pay?tab=${name}`;
-    if (location.hash !== next) history.replaceState(null, "", next);
+    const next = `#/${name}`;
+    if (location.hash !== next) {
+      if (user) history.pushState(null, "", next);
+      else history.replaceState(null, "", next);
+    }
   }
 }
 
@@ -1227,13 +1287,13 @@ function initTabs() {
       if (next) { e.preventDefault(); selectTab(next.dataset.appTab, { focus: true, user: true }); }
     });
   });
-  window.addEventListener("hashchange", () => {
-    if (!location.hash.startsWith("#/pay")) return;
+  const onHash = () => {
+    if (!isAppHash()) return;
     const explicit = tabFromHash();
     if (explicit) { userPickedTab = true; selectTab(explicit, { updateHash: false }); }
-    else if (account) selectTab(lastSetupComplete ? "pay" : "setup", { updateHash: false });
-    else selectTab("setup", { updateHash: false });
-  });
+  };
+  window.addEventListener("hashchange", onHash);
+  window.addEventListener("popstate", onHash);
   selectTab(tabFromHash() || "setup", { updateHash: false });
 }
 
@@ -1256,6 +1316,8 @@ function syncShellSummary() {
   if (historyBadge) { historyBadge.textContent = String(historyEntries.length); historyBadge.hidden = !historyEntries.length; }
 }
 
+const KNOWN_CLAIMED_HANDLES = ["matt", "mattdreams", "pryva"];
+let searchLookup = null; // {handle, owner} from onchain resolve
 function commandItems() {
   const actions = [
     ["Pay", "Pay", "Send to a handle, amount sealed", "↗"],
@@ -1264,7 +1326,7 @@ function commandItems() {
     ["Pay", "Setup", "Handle, test money and approval", "✓"],
     ["Pay", "History", "Payslips and escrow claims", "◷"],
   ].map(([group, tab, sub, icon]) => ({ group: "Actions", title: tab, sub, icon, tab }));
-  const handles = new Map();
+  const handles = new Map(KNOWN_CLAIMED_HANDLES.map((h) => [h, `@${h}`]));
   const own = $("wallet-handle")?.textContent?.trim();
   if (own?.startsWith("@")) handles.set(own.toLowerCase(), own);
   document.querySelectorAll(".pr-handle").forEach((input) => {
@@ -1277,8 +1339,19 @@ function commandItems() {
     }
   }
   const handleItems = [...handles.values()].slice(0, 12).map((handle) => ({
-    group: "Handles", title: handle, sub: "Pay this handle privately", icon: "@", tab: "pay", handle: handle.slice(1),
+    group: "Handles", title: handle,
+    sub: KNOWN_CLAIMED_HANDLES.includes(handle.slice(1).toLowerCase())
+      ? "Claimed handle · Pay privately" : "Pay this handle privately",
+    icon: "@", tab: "pay", handle: handle.slice(1),
   }));
+  if (searchLookup && !handles.has(searchLookup.handle)) {
+    handleItems.push({
+      group: "Handles", title: `@${searchLookup.handle}`,
+      sub: searchLookup.owner && searchLookup.owner !== ethers.ZeroAddress
+        ? "Claimed handle · Pay privately" : "Unclaimed · Payment escrows until claimed",
+      icon: "@", tab: "pay", handle: searchLookup.handle,
+    });
+  }
   const historyItems = historyEntries.slice(0, 8).map((entry) => ({
     group: "History", title: entry.title || "Pryva payment", sub: entry.status || "Sealed amount", icon: "◷", tab: "history",
   }));
@@ -1289,7 +1362,25 @@ function initShell() {
   document.querySelectorAll("[data-jump-tab]").forEach((button) => {
     button.addEventListener("click", () => selectTab(button.dataset.jumpTab, { user: true }));
   });
-  $("btn-new-payroll")?.addEventListener("click", () => selectTab("payroll", { user: true }));
+  $("btn-new-payroll")?.addEventListener("click", () => {
+    const rowsBox = $("payroll-rows");
+    const current = [...rowsBox.querySelectorAll(".payroll-row")].map((r) => [
+      r.querySelector(".pr-handle").value.trim(), r.querySelector(".pr-amount").value.trim(),
+    ]);
+    const defaults = [["pryva-designer", "300"], ["pryva-editor", "200"], ["pryva-dev", "450"]];
+    const edited = JSON.stringify(current) !== JSON.stringify(defaults)
+      && current.some(([h, a]) => h || a);
+    if (edited && !window.confirm("Start a fresh payroll? Your current rows will be cleared.")) {
+      selectTab("payroll", { user: true });
+      return;
+    }
+    rowsBox.innerHTML = "";
+    rowsBox.append(payrollRow(), payrollRow(), payrollRow());
+    updatePayrollCount();
+    const result = $("payroll-result"); if (result) { result.hidden = true; result.innerHTML = ""; }
+    selectTab("payroll", { user: true });
+    rowsBox.querySelector(".pr-handle")?.focus();
+  });
 
   const backdrop = $("command-backdrop");
   const input = $("command-input");
@@ -1313,11 +1404,19 @@ function initShell() {
     visible = commandItems().filter((item) => !query || `${item.group} ${item.title} ${item.sub}`.toLowerCase().includes(query));
     activeIndex = Math.min(activeIndex, Math.max(0, visible.length - 1));
     let lastGroup = "";
+    const qHandle = normalizeHandle(query);
+    if (qHandle && validHandle(qHandle) && !KNOWN_CLAIMED_HANDLES.includes(qHandle)
+        && searchLookup?.handle !== qHandle && !visible.some((i) => i.handle === qHandle)) {
+      searchLookup = { handle: qHandle, owner: null, pending: true };
+      pryvaRead.resolveHandle(qHandle)
+        .then((owner) => { handleCache.set(qHandle, { owner, at: Date.now() }); searchLookup = { handle: qHandle, owner }; if (!backdrop.hidden) render(); })
+        .catch(() => { searchLookup = { handle: qHandle, owner: null }; });
+    }
     results.innerHTML = visible.length ? visible.map((item, index) => {
       const group = item.group !== lastGroup ? `<div class="command-group">${item.group}</div>` : "";
       lastGroup = item.group;
       return `${group}<button type="button" class="command-item${index === activeIndex ? " active" : ""}" role="option" aria-selected="${index === activeIndex}" data-command-index="${index}"><span>${item.icon}</span><div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.sub)}</small></div><span>↵</span></button>`;
-    }).join("") : `<p class="command-hint">No matches in this workspace.</p>`;
+    }).join("") : `<p class="command-hint">Checking that handle onchain…</p>`;
     results.querySelectorAll("[data-command-index]").forEach((button) => {
       button.addEventListener("click", () => choose(visible[Number(button.dataset.commandIndex)]));
     });
@@ -1333,7 +1432,7 @@ function initShell() {
   backdrop?.addEventListener("click", (event) => { if (event.target === backdrop) close(); });
   input?.addEventListener("input", () => { activeIndex = 0; render(); });
   document.addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && location.hash.startsWith("#/pay")) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && isAppHash()) {
       event.preventDefault();
       backdrop.hidden ? open() : close();
       return;
@@ -1396,9 +1495,19 @@ function openFaucet({ onboarding = false, lowGas = true, hasFunds = false } = {}
   $("faucet-title").innerHTML = onboarding
     ? '<span aria-hidden="true">◍</span> Welcome to Pryva'
     : '<span aria-hidden="true">◍</span> Faucet';
-  $("faucet-subtitle").hidden = !onboarding;
-  $("onboard-step-fund").hidden = !onboarding;
+  $("faucet-subtitle").hidden = !(onboarding || !account);
+  $("faucet-subtitle").textContent = onboarding
+    ? "Two quick steps, then claim your name."
+    : "Two quick steps: claim gas, then get test cUSDC after sign in.";
+  $("onboard-step-fund").hidden = false;
   $("btn-onboard-continue").hidden = !onboarding;
+  if (!account) {
+    $("btn-onboard-fund").disabled = true;
+    $("onboard-fund-status").textContent = "Sign in first, then mint and wrap test cUSDC here.";
+  } else if (!onboarding) {
+    $("btn-onboard-fund").disabled = false;
+    $("onboard-fund-status").textContent = "Mint test USDC and wrap it into confidential cUSDC.";
+  }
   if (onboarding) {
     $("onboard-step-gas").classList.toggle("done", !lowGas);
     if (!lowGas) $("faucet-status").textContent = "Gas ready. You already hold tBNB.";
@@ -1408,6 +1517,7 @@ function openFaucet({ onboarding = false, lowGas = true, hasFunds = false } = {}
   refreshFaucetStatus();
   const input = $("input-faucet-address");
   if (account && !input.value) input.value = account;
+  updateFaucetValidation();
   const first = onboarding && !lowGas ? $("btn-onboard-fund") : input;
   (first.offsetParent && !first.disabled ? first : $("btn-faucet-close")).focus();
 }
@@ -1437,8 +1547,12 @@ export function initApp() {
   updatePayrollCount();
   $("btn-add-row").addEventListener("click", () => { rows.append(payrollRow()); updatePayrollCount(); });
 
+  let lastSignupClick = 0;
   $("btn-connect").addEventListener("click", (e) => {
     if (account) { toggleWalletMenu(); return; }
+    const nowClick = Date.now();
+    if (nowClick - lastSignupClick < 1500) return; // double-click must not toggle Privy closed
+    lastSignupClick = nowClick;
     if (privyConfigured) {
       if (privyLogin) {
         track("signup_open");
@@ -1485,7 +1599,20 @@ export function initApp() {
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".wallet-menu-wrap")) toggleWalletMenu(false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleWalletMenu(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    toggleWalletMenu(false);
+    // Privy modal (including email code screen): close via its own X.
+    const privyClose = document.querySelector(
+      '[class*="privy"] button[aria-label*="close" i], [id*="privy"] button[aria-label*="close" i], div[role="dialog"] button[aria-label*="close" i]');
+    if (privyClose && privyClose.offsetParent) privyClose.click();
+  });
+  $("input-faucet-address").addEventListener("input", updateFaucetValidation);
+  updateFaucetValidation();
+  validateAmountInput($("input-pay-amount"));
+  validateAmountInput($("input-fund-amount"));
+  validateAmountInput($("input-onboard-fund-amount"));
+  validateAmountInput($("input-threshold"), { allowZero: true });
   $("btn-faucet").addEventListener("click", (e) => run(e.currentTarget, "Claiming tBNB", claimFaucet));
   $("btn-faucet-open").addEventListener("click", () => openFaucet());
   $("btn-faucet-close").addEventListener("click", closeFaucet);
@@ -1547,7 +1674,7 @@ export function initApp() {
       .then((accs) => { if (accs?.length) connect().catch(() => {}); })
       .catch(() => {});
   } else if (!privyConfigured) {
-    logActivity("No wallet detected, demo mode. Install MetaMask to send real testnet payments.");
+    logActivity("No wallet detected yet. Sign up with email, or install MetaMask to use your own wallet.");
   }
   refreshButtons();
 }

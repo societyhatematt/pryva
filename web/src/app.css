@@ -495,3 +495,6 @@
   #mobile-faucet-slot{margin-bottom:1rem}
   #mobile-faucet-slot .rail-faucet-btn{flex-direction:row;justify-content:center;gap:.5rem;margin:0;padding:.8rem 1rem;border-radius:999px;font-size:.9rem;min-height:48px}
 }
+input.invalid{outline:2px solid #b3261e!important;outline-offset:1px}
+.payroll-row .pr-status{grid-column:1/-1;margin:0;min-height:1.1em}
+#faucet-validation{margin:0}

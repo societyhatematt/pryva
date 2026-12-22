@@ -16,12 +16,19 @@ window.addEventListener("vite:preloadError", (event) => {
 initAnalytics();
 // Landing calls to action into the app.
 document.addEventListener("click", (e) => {
-  if (e.target.closest('a[href="#/pay"]')) track("landing_start_click");
+  if (e.target.closest('a[href^="#/"]')) track("landing_start_click");
 });
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- routing: landing (#/) vs pay app (#/pay) ---------- */
+/* ---------- routing: landing (#/) vs app tabs (#/setup, #/pay, ...) ---------- */
+const APP_ROUTES = ["setup", "pay", "payroll", "history", "proof"];
+function appTabFromHash() {
+  const legacy = location.hash.match(/[?&]tab=([a-z]+)/)?.[1];
+  if (legacy && APP_ROUTES.includes(legacy)) return legacy;
+  const m = location.hash.match(/^#\/(setup|pay|payroll|history|proof)(?:[?/]|$)/);
+  return m ? m[1] : null;
+}
 const landing = document.getElementById("view-landing");
 const payView = document.getElementById("view-pay");
 let appStarted = false;
@@ -36,9 +43,10 @@ function jumpToTop() {
 
 let wasPay = false;
 function route() {
-  const isPay = location.hash.startsWith("#/pay");
-  const tab = location.hash.match(/[?&]tab=([a-z]+)/)?.[1];
-  trackPageview(isPay ? `/pay${tab ? `?tab=${tab}` : ""}` : "/");
+  const tab = appTabFromHash();
+  const isPay = Boolean(tab);
+  if (isPay && location.hash.includes("tab=")) history.replaceState(null, "", `#/${tab}`);
+  trackPageview(isPay ? `/${tab}` : "/");
   landing.hidden = isPay;
   payView.hidden = !isPay;
   if (isPay) {
@@ -55,6 +63,7 @@ function route() {
       });
     }
   } else if (location.hash.length > 2 && !location.hash.startsWith("#/")) {
+    const st = document.getElementById("tx-status"); if (st) { st.hidden = true; st.textContent = ""; }
     document.querySelector(location.hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   } else {
     jumpToTop();
@@ -62,6 +71,16 @@ function route() {
   wasPay = isPay;
 }
 window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]:not([href^="#/"])');
+  if (!a) return;
+  const target = document.querySelector(a.getAttribute("href"));
+  if (!target) return;
+  e.preventDefault();
+  history.pushState(null, "", a.getAttribute("href"));
+  target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+});
 
 /* ---------- reveal on scroll ---------- */
 const io = new IntersectionObserver((entries) => {
@@ -199,7 +218,7 @@ document.querySelectorAll(".billing").forEach((b) => b.addEventListener("click",
 route();
 
 // Preload the pay app chunk when intent is clear, so the click feels instant.
-for (const el of document.querySelectorAll('a[href="#/pay"], a[href^="#/pay?"]')) {
+for (const el of document.querySelectorAll('a[href^="#/"]')) {
   const preload = () => { import("./app.js").catch(() => {}); };
   el.addEventListener("pointerenter", preload, { once: true });
   el.addEventListener("touchstart", preload, { once: true, passive: true });
@@ -215,7 +234,7 @@ document.addEventListener("click", (e) => {
       const on = b === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on));
     });
     document.querySelectorAll(".app-panel").forEach((pn) => { pn.hidden = pn.dataset.appPanel !== name; });
-    history.replaceState(null, "", `#/pay?tab=${name}`);
+    history.pushState(null, "", `#/${name}`);
     route();
     return;
   }

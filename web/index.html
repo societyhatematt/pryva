@@ -261,14 +261,18 @@
 
   <!-- ======================= PAY APP ======================= -->
   <div id="view-pay" class="logged-out" hidden>
+    <aside class="app-rail" aria-hidden="false">
+      <a class="rail-brand" href="#/" aria-label="Back to Pryva home"><img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" /><span>Pryva</span></a>
+      <div class="rail-bottom">
+        <a href="https://github.com/societyhatematt/pryva" target="_blank" rel="noreferrer"><span aria-hidden="true">?</span>Docs</a>
+        <a href="#/"><span aria-hidden="true">⌂</span>Home</a>
+      </div>
+    </aside>
     <header class="nav app-nav">
-      <a class="brand" href="#/" aria-label="Back to Pryva home">
-        <img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" />
-        <span>Pryva</span>
-      </a>
+      <button class="app-search" id="btn-command" type="button" aria-haspopup="dialog"><span aria-hidden="true">⌕</span><span>Search handles, pay runs, proofs</span><kbd>Ctrl K</kbd></button>
       <span class="chip">BSC testnet · test tokens</span>
       <div class="nav-cta">
-        <a class="btn btn-ghost" href="#/">← Home</a>
+        <button class="btn btn-outline" id="btn-new-payroll" type="button">New payroll</button>
         <div class="wallet-menu-wrap">
           <button class="btn btn-primary" id="btn-connect" aria-haspopup="menu" aria-expanded="false">Sign up / Log in</button>
           <div class="wallet-menu" id="wallet-menu" role="menu" hidden>
@@ -312,11 +316,11 @@
       </div>
 
       <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
-        <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup">Setup</button>
-        <button class="app-tab" id="tab-btn-pay" role="tab" aria-selected="false" aria-controls="panel-pay" data-app-tab="pay" tabindex="-1">Pay</button>
-        <button class="app-tab" id="tab-btn-payroll" role="tab" aria-selected="false" aria-controls="panel-payroll" data-app-tab="payroll" tabindex="-1">Payroll</button>
-        <button class="app-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="panel-history" data-app-tab="history" tabindex="-1">History</button>
-        <button class="app-tab" id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="panel-proof" data-app-tab="proof" tabindex="-1">Proof</button>
+        <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup"><span class="rail-icon" aria-hidden="true">✓</span><span>Setup</span><span class="rail-badge" id="badge-setup">5</span></button>
+        <button class="app-tab" id="tab-btn-pay" role="tab" aria-selected="false" aria-controls="panel-pay" data-app-tab="pay" tabindex="-1"><span class="rail-icon" aria-hidden="true">↗</span><span>Pay</span></button>
+        <button class="app-tab" id="tab-btn-payroll" role="tab" aria-selected="false" aria-controls="panel-payroll" data-app-tab="payroll" tabindex="-1"><span class="rail-icon" aria-hidden="true">▦</span><span>Payroll</span></button>
+        <button class="app-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="panel-history" data-app-tab="history" tabindex="-1"><span class="rail-icon" aria-hidden="true">◷</span><span>History</span><span class="rail-badge" id="badge-history" hidden>0</span></button>
+        <button class="app-tab" id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="panel-proof" data-app-tab="proof" tabindex="-1"><span class="rail-icon" aria-hidden="true">◆</span><span>Proof</span></button>
       </nav>
       <div class="tx-status" id="tx-status" role="status" aria-live="polite" hidden></div>
 
@@ -357,8 +361,28 @@
         </section>
       </div>
 
-      <div class="app-panel" id="panel-pay" role="tabpanel" aria-labelledby="tab-btn-pay" data-app-panel="pay" hidden>
+      <div class="app-panel pay-panel" id="panel-pay" role="tabpanel" aria-labelledby="tab-btn-pay" data-app-panel="pay" hidden>
+        <section class="card readiness-card" aria-label="Payroll readiness">
+          <p class="card-kicker">Private workspace</p>
+          <h2>Ready when your team is</h2>
+          <div class="readiness-balance"><small>Confidential balance</small><strong id="readiness-balance">••••</strong><span id="readiness-handle">Sign in to load your handle</span></div>
+          <div class="readiness-grid">
+            <div><small>Setup</small><strong id="readiness-setup">Not started</strong></div>
+            <div><small>Gas</small><strong id="readiness-gas">Sponsored</strong></div>
+            <div><small>Network</small><strong>BSC testnet</strong></div>
+          </div>
+          <div class="workspace-cards">
+            <button type="button" data-jump-tab="setup"><span>✓</span><strong>Setup status</strong><small id="workspace-setup">Finish your workspace</small></button>
+            <button type="button" data-jump-tab="payroll"><span>▦</span><strong>Team payroll</strong><small>One sealed run</small></button>
+            <button type="button" data-jump-tab="proof"><span>◆</span><strong>Income proof</strong><small>True or false only</small></button>
+          </div>
+        </section>
         <section class="card app-card" id="card-pay">
+          <div class="action-segmented" role="group" aria-label="Quick actions">
+            <button type="button" class="active" data-jump-tab="pay">Pay</button>
+            <button type="button" data-jump-tab="payroll">Payroll</button>
+            <button type="button" data-jump-tab="proof">Proof</button>
+          </div>
           <h2>Pay by handle</h2>
           <div class="form-row">
             <label>Handle
@@ -476,6 +500,15 @@
       </div>
 
     </main>
+  </div>
+
+  <div class="command-backdrop" id="command-backdrop" hidden>
+    <div class="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-title">
+      <h2 id="command-title" class="sr-only">Search Pryva</h2>
+      <label class="command-input"><span aria-hidden="true">⌕</span><input id="command-input" type="search" placeholder="Search handles, pay runs, proofs" autocomplete="off" /></label>
+      <div class="command-results" id="command-results" role="listbox" aria-label="Search results"></div>
+      <p class="command-hint">↑↓ move · Enter open · Esc close</p>
+    </div>
   </div>
 
   <div class="sheet-backdrop" id="tx-sheet-backdrop" hidden>

@@ -1219,12 +1219,129 @@ function initTabs() {
   selectTab(tabFromHash() || "setup", { updateHash: false });
 }
 
+
+/* ---------------- Markets-style shell ---------------- */
+function syncShellSummary() {
+  const balance = $("wallet-balance")?.textContent?.trim() || "••••";
+  const handle = $("wallet-handle")?.textContent?.trim();
+  const gas = $("wallet-tbnb")?.textContent?.trim();
+  if ($("readiness-balance")) $("readiness-balance").textContent = balance;
+  if ($("readiness-handle")) $("readiness-handle").textContent = handle && handle !== "-" ? handle : (account ? short(account) : "Sign in to load your handle");
+  if ($("readiness-gas")) $("readiness-gas").textContent = gas && gas !== "-" ? `${gas} tBNB` : "Sponsored";
+  const done = document.querySelectorAll("#steps li.done").length;
+  const setupText = done >= 5 ? "Complete" : `${done} of 5 done`;
+  if ($("readiness-setup")) $("readiness-setup").textContent = setupText;
+  if ($("workspace-setup")) $("workspace-setup").textContent = done >= 5 ? "Workspace ready" : "Finish your workspace";
+  const setupBadge = $("badge-setup");
+  if (setupBadge) { setupBadge.textContent = String(Math.max(0, 5 - done)); setupBadge.hidden = done >= 5; }
+  const historyBadge = $("badge-history");
+  if (historyBadge) { historyBadge.textContent = String(historyEntries.length); historyBadge.hidden = !historyEntries.length; }
+}
+
+function commandItems() {
+  const actions = [
+    ["Pay", "Pay", "Send to a handle, amount sealed", "↗"],
+    ["Pay", "Payroll", "Run one sealed team payroll", "▦"],
+    ["Pay", "Proof", "Create a threshold income proof", "◆"],
+    ["Pay", "Setup", "Handle, test money and approval", "✓"],
+    ["Pay", "History", "Payslips and escrow claims", "◷"],
+  ].map(([group, tab, sub, icon]) => ({ group: "Actions", title: tab, sub, icon, tab }));
+  const handles = new Map();
+  const own = $("wallet-handle")?.textContent?.trim();
+  if (own?.startsWith("@")) handles.set(own.toLowerCase(), own);
+  document.querySelectorAll(".pr-handle").forEach((input) => {
+    const value = input.value.trim().replace(/^@/, "");
+    if (value) handles.set(value.toLowerCase(), `@${value}`);
+  });
+  for (const entry of historyEntries) {
+    for (const value of [entry.to, entry.from, entry.handle]) {
+      if (typeof value === "string" && value.startsWith("@")) handles.set(value.toLowerCase(), value);
+    }
+  }
+  const handleItems = [...handles.values()].slice(0, 12).map((handle) => ({
+    group: "Handles", title: handle, sub: "Pay this handle privately", icon: "@", tab: "pay", handle: handle.slice(1),
+  }));
+  const historyItems = historyEntries.slice(0, 8).map((entry) => ({
+    group: "History", title: entry.title || "Pryva payment", sub: entry.status || "Sealed amount", icon: "◷", tab: "history",
+  }));
+  return [...actions, ...handleItems, ...historyItems];
+}
+
+function initShell() {
+  document.querySelectorAll("[data-jump-tab]").forEach((button) => {
+    button.addEventListener("click", () => selectTab(button.dataset.jumpTab, { user: true }));
+  });
+  $("btn-new-payroll")?.addEventListener("click", () => selectTab("payroll", { user: true }));
+
+  const backdrop = $("command-backdrop");
+  const input = $("command-input");
+  const results = $("command-results");
+  let visible = [];
+  let activeIndex = 0;
+
+  const close = () => { backdrop.hidden = true; };
+  const choose = (item) => {
+    if (!item) return;
+    close();
+    selectTab(item.tab, { user: true });
+    if (item.handle) {
+      $("input-pay-handle").value = item.handle;
+      $("input-pay-handle").dispatchEvent(new Event("input", { bubbles: true }));
+      setTimeout(() => $("input-pay-amount")?.focus(), 50);
+    }
+  };
+  const render = () => {
+    const query = input.value.trim().toLowerCase();
+    visible = commandItems().filter((item) => !query || `${item.group} ${item.title} ${item.sub}`.toLowerCase().includes(query));
+    activeIndex = Math.min(activeIndex, Math.max(0, visible.length - 1));
+    let lastGroup = "";
+    results.innerHTML = visible.length ? visible.map((item, index) => {
+      const group = item.group !== lastGroup ? `<div class="command-group">${item.group}</div>` : "";
+      lastGroup = item.group;
+      return `${group}<button type="button" class="command-item${index === activeIndex ? " active" : ""}" role="option" aria-selected="${index === activeIndex}" data-command-index="${index}"><span>${item.icon}</span><div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.sub)}</small></div><span>↵</span></button>`;
+    }).join("") : `<p class="command-hint">No matches in this workspace.</p>`;
+    results.querySelectorAll("[data-command-index]").forEach((button) => {
+      button.addEventListener("click", () => choose(visible[Number(button.dataset.commandIndex)]));
+    });
+  };
+  const open = () => {
+    backdrop.hidden = false;
+    input.value = "";
+    activeIndex = 0;
+    render();
+    setTimeout(() => input.focus(), 30);
+  };
+  $("btn-command")?.addEventListener("click", open);
+  backdrop?.addEventListener("click", (event) => { if (event.target === backdrop) close(); });
+  input?.addEventListener("input", () => { activeIndex = 0; render(); });
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && location.hash.startsWith("#/pay")) {
+      event.preventDefault();
+      backdrop.hidden ? open() : close();
+      return;
+    }
+    if (backdrop.hidden) return;
+    if (event.key === "Escape") close();
+    else if (event.key === "ArrowDown") { event.preventDefault(); activeIndex = Math.min(visible.length - 1, activeIndex + 1); render(); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); activeIndex = Math.max(0, activeIndex - 1); render(); }
+    else if (event.key === "Enter") { event.preventDefault(); choose(visible[activeIndex]); }
+  });
+
+  const observer = new MutationObserver(syncShellSummary);
+  ["wallet-balance", "wallet-handle", "wallet-tbnb", "steps", "history-list"].forEach((id) => {
+    const el = $(id);
+    if (el) observer.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  });
+  syncShellSummary();
+}
+
 /* ---------------- init ---------------- */
 
 export function initApp() {
   window.__pryvaAppReady = true;
   initTabs();
   initHistory();
+  initShell();
   const rows = $("payroll-rows");
   rows.append(payrollRow("pryva-designer", "300"), payrollRow("pryva-editor", "200"), payrollRow("pryva-dev", "450"));
   updatePayrollCount();

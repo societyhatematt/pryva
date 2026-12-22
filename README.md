@@ -65,9 +65,11 @@ Setup, Pay, Payroll, History and Proof.
    History backfills from onchain Pryva events on connect, so it
    survives a new browser.
 
-The pay page is organised as tabs, one job at a time: **Setup**,
-**Pay**, **Payroll**, **History**, **Proof**. Wallet, confidential
-balance and the sponsored gas faucet stay on top.
+The app uses a Markets-style shell: a left icon rail for **Setup**,
+**Pay**, **Payroll**, **History** and **Proof**, a Ctrl K search topbar,
+and a bottom tab bar on mobile. Pay opens with a sealed-balance readiness
+card beside the real pay form. Wallet, confidential balance and the
+sponsored gas faucet stay available in the workspace.
 
 ## Screenshots
 
@@ -77,7 +79,7 @@ balance and the sponsored gas faucet stay on top.
 
 ![Pryva products and use case cards](docs/screenshots/products.png)
 
-![Pryva pay page](docs/screenshots/pay-page.png)
+![Pryva Markets-style app shell with icon rail, search topbar and sealed pay form](docs/screenshots/pay-page.png)
 
 ![Threshold income proof in the Pryva app](docs/screenshots/auditor-threshold.png)
 

@@ -134,10 +134,48 @@ function isVisibleEl(el) {
   const cs = getComputedStyle(el);
   return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden";
 }
+const OUR_DIALOG_IDS = ["command-backdrop", "faucet-backdrop", "tx-sheet-backdrop"];
+function isOurEl(el) {
+  return OUR_DIALOG_IDS.some((id) => el.closest?.(`#${id}`));
+}
+// Privy renders in a Headless UI portal, but some screens (email code)
+// swap panels inside it, so search the whole document, shadow roots
+// and same-origin iframes instead of trusting one dialog node.
+function deepQueryAll(selector, root = document, out = [], seen = new Set()) {
+  if (!root || seen.has(root)) return out;
+  seen.add(root);
+  try { out.push(...root.querySelectorAll(selector)); } catch { return out; }
+  let all = [];
+  try { all = [...root.querySelectorAll("*")]; } catch { return out; }
+  for (const el of all) {
+    if (el.shadowRoot) deepQueryAll(selector, el.shadowRoot, out, seen);
+    if (el.tagName === "IFRAME") {
+      try { if (el.contentDocument) deepQueryAll(selector, el.contentDocument, out, seen); } catch { /* cross-origin */ }
+    }
+  }
+  return out;
+}
 function findPrivyDialog() {
-  const ours = ["command-backdrop", "faucet-backdrop", "tx-sheet-backdrop"];
-  return [...document.querySelectorAll('[role="dialog"], [class*="privy" i] [role="dialog"]')]
-    .find((el) => isVisibleEl(el) && !ours.some((id) => el.closest(`#${id}`))) || null;
+  return deepQueryAll('[role="dialog"], [aria-modal="true"]')
+    .find((el) => isVisibleEl(el) && !isOurEl(el)) || null;
+}
+function findPrivyCloseButton() {
+  const candidates = deepQueryAll("button, [role='button']")
+    .filter((el) => isVisibleEl(el) && !isOurEl(el));
+  return candidates.find((b) => /^close modal$/i.test((b.getAttribute("aria-label") || "").trim()))
+    || candidates.find((b) => /close/i.test(b.getAttribute("aria-label") || ""))
+    || candidates.find((b) => /close/i.test(b.getAttribute("data-testid") || b.dataset?.testid || ""))
+    || candidates.find((b) => ["\u00d7", "\u2715", "x"].includes((b.textContent || "").trim().toLowerCase()))
+    || null;
+}
+function pressElement(el) {
+  const view = el.ownerDocument?.defaultView || window;
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+    try {
+      const Ctor = type.startsWith("pointer") && view.PointerEvent ? view.PointerEvent : view.MouseEvent;
+      el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, composed: true, view }));
+    } catch { /* fall through to click() below */ }
+  }
 }
 function watchPrivyModal() {
   if (watchPrivyModal.done) return;
@@ -194,17 +232,26 @@ function maybeOpenSigninIntent() {
 }
 function closePrivyModal() {
   const dialog = findPrivyDialog();
-  if (!dialog) return false;
-  const candidates = [...dialog.querySelectorAll("button, [role='button']")].filter(isVisibleEl);
-  const close = candidates.find((b) => /close/i.test(b.getAttribute("aria-label") || ""))
-    || candidates.find((b) => /close/i.test(b.dataset?.testid || ""))
-    || candidates.find((b) => ["×", "✕", "x"].includes((b.textContent || "").trim().toLowerCase()))
-    // Icon-only button in the dialog header is Privy's X.
-    || candidates.find((b) => !(b.textContent || "").trim() && b.querySelector("svg"));
-  if (!close) return false;
+  // The X (aria-label "close modal") can sit outside the node that
+  // carries role="dialog" on the confirmation-code screen, so look
+  // for it document-wide first, then fall back to the backdrop.
+  const close = findPrivyCloseButton();
+  const backdrop = deepQueryAll("#privy-dialog-backdrop").find(isVisibleEl);
+  if (!dialog && !close && !backdrop) return false;
   privyModalOpen = false;
   privyOpeningUntil = Date.now() + 350;
-  close.click();
+  if (close) { pressElement(close); return true; }
+  if (backdrop) { pressElement(backdrop); return true; }
+  // Last resort: hand Escape to the dialog itself (Headless UI
+  // listens for it) and to whatever currently has focus.
+  for (const target of [document.activeElement, dialog]) {
+    try {
+      target?.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Escape", code: "Escape", keyCode: 27, which: 27,
+        bubbles: true, cancelable: true, composed: true,
+      }));
+    } catch { /* ignore */ }
+  }
   return true;
 }
 
@@ -1689,14 +1736,23 @@ export function initApp() {
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".wallet-menu-wrap")) toggleWalletMenu(false);
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
+  // Privy modal (including email code screen): Esc closes via its
+  // own X. Listen on window in capture phase for both keydown and
+  // keyup, since the code inputs autofocus and can swallow one of
+  // them; dedupe so the pair acts once. Visibility is by rect:
+  // fixed-position dialogs have no offsetParent.
+  let lastEscCloseAt = 0;
+  const onEscape = (e) => {
+    if (e.key !== "Escape" && e.code !== "Escape") return;
     toggleWalletMenu(false);
-    // Privy modal (including email code screen): close via its own X.
-    // Capture phase, and visibility by rect: fixed-position dialogs
-    // have no offsetParent, which is why Esc used to do nothing.
-    if (closePrivyModal()) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
+    if (Date.now() - lastEscCloseAt < 400) return;
+    if (closePrivyModal()) {
+      lastEscCloseAt = Date.now();
+      e.preventDefault(); e.stopPropagation();
+    }
+  };
+  window.addEventListener("keydown", onEscape, true);
+  window.addEventListener("keyup", onEscape, true);
   // Leaving the app (Home / landing) clears any app toast.
   const clearOnLeave = () => { if (!isAppHash()) clearToast(); };
   window.addEventListener("hashchange", clearOnLeave);

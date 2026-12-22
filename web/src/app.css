@@ -461,3 +461,27 @@
  #btn-connect{max-width:132px;overflow:hidden;text-overflow:ellipsis}
  .app-tabs{background:rgba(253,252,253,.97);border:1px solid #EAE7EC;border-radius:22px;padding:5px;box-shadow:0 18px 45px rgba(33,31,38,.16)}
 }
+
+/* Faucet lives in the side rail, directly above Docs/Home */
+.rail-faucet{display:grid;gap:.45rem;margin:0 0 .55rem;padding:.65rem .5rem;border:1px solid #EAE7EC;border-radius:16px;background:linear-gradient(160deg,#FDFCFD,rgba(200,193,217,.42));text-align:center}
+.rail-faucet .faucet-copy{display:grid;gap:.2rem}
+.rail-faucet .faucet-copy strong{font-size:.74rem;color:#211F26}
+.rail-faucet .faucet-copy span{font-size:.64rem;line-height:1.35;color:#65636D}
+.rail-faucet .faucet-copy a{color:#5f5273;font-weight:700}
+.rail-faucet input{width:100%;min-width:0;background:#FDFCFD;border:1px solid #EAE7EC;border-radius:10px;color:#211F26;padding:.45rem .4rem;font-size:.68rem;font-family:var(--mono);text-align:center}
+.rail-faucet input:focus{outline:2px solid #8d7a9e;outline-offset:1px}
+.rail-faucet .btn{width:100%;min-height:36px;padding:.45rem .3rem;font-size:.68rem;line-height:1.2;white-space:normal}
+#faucet-bar.claimed input,#faucet-bar.claimed .btn{display:none}
+#mobile-faucet-slot:empty{display:none}
+@media(max-width:760px){
+  #mobile-faucet-slot{margin-bottom:1rem}
+  #mobile-faucet-slot .rail-faucet{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.7rem;margin:0;padding:.9rem 1rem;text-align:left;border-radius:18px}
+  #mobile-faucet-slot .faucet-copy{grid-column:1/-1}
+  #mobile-faucet-slot .faucet-copy strong{font-size:.95rem}
+  #mobile-faucet-slot .faucet-copy span{font-size:.85rem}
+  #mobile-faucet-slot input{font-size:16px;min-height:48px;padding:.65rem .8rem;text-align:left}
+  #mobile-faucet-slot .btn{width:auto;min-height:48px;padding:.6rem 1rem;font-size:.9rem;white-space:nowrap}
+}
+
+.rail-faucet .btn{border-radius:12px}
+@media(max-height:760px) and (min-width:761px){.rail-faucet .faucet-copy span{display:none}.rail-faucet{padding:.5rem .45rem}}

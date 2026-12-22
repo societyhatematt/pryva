@@ -417,7 +417,7 @@ function friendlyError(e) {
   if (/NotPaymentParty/.test(m)) return "Only the sender or receiver can share this payslip.";
   if (/NotRunEmployer/.test(m)) return "Only the employer can share this payroll run total.";
   if (/not authorized/i.test(m)) return "Not authorized, only the sender and receiver can reveal this amount.";
-  if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim free tBNB in the faucet bar above.";
+  if (/insufficient funds/i.test(m)) return "Not enough tBNB for gas. Claim free tBNB from the Faucet.";
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
 }
 
@@ -556,7 +556,6 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   $("input-faucet-address").value = account;
   setStep("connect", true);
   loadHistory(account);
-  logActivity(`Connected ${short(account)} on BSC testnet${source === "privy" ? " with Privy" : ""}.`);
   track("wallet_connected", { method: source });
   toast(source === "privy" ? "Signed in, wallet ready" : "Wallet connected");
   const setupState = await refreshWallet();
@@ -593,7 +592,7 @@ async function maybeAutoClaimFaucet() {
     logActivity("New wallet has no gas. Claiming your sponsored 0.005 tBNB…");
     await claimFaucet(account, { auto: true });
   } catch (e) {
-    // Cooldown or empty dispenser: the manual faucet bar still works.
+    // Cooldown or empty dispenser: the manual Faucet still works.
     logActivity(`Auto gas claim skipped: ${friendlyError(e)}`, true);
   }
 }
@@ -671,7 +670,7 @@ async function refreshWallet() {
       ? "Pryva is approved to pull your cUSDC when you pay."
       : "Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.";
     if (Number(ethers.formatEther(tbnb)) < 0.001) {
-      logActivity("Low tBNB, claim free test gas in the faucet bar above.", true);
+      logActivity("Low tBNB, claim free test gas from the Faucet.", true);
     }
     return { complete: lastSetupComplete, hasHandle, hasFunds, isOp };
   } catch (e) {
@@ -1119,7 +1118,7 @@ async function refreshFaucetStatus() {
     const info = await (await fetch("/api/faucet")).json();
     if (info.enabled) {
       $("faucet-status").textContent =
-        `Claim 0.005 tBNB here, once per address per day. ${info.availableClaims} claims left. Enough to test Pryva.`;
+        `0.005 tBNB daily. ${info.availableClaims} left.`;
     }
   } catch { /* local dev without server, keep default copy */ }
 }
@@ -1337,8 +1336,22 @@ function initShell() {
 
 /* ---------------- init ---------------- */
 
+function placeFaucet() {
+  const faucet = $("faucet-bar");
+  const mobileSlot = $("mobile-faucet-slot");
+  const railBottom = document.querySelector(".rail-bottom");
+  if (!faucet || !mobileSlot || !railBottom) return;
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    if (faucet.parentElement !== mobileSlot) mobileSlot.append(faucet);
+  } else if (faucet.parentElement !== railBottom) {
+    railBottom.prepend(faucet);
+  }
+}
+
 export function initApp() {
   window.__pryvaAppReady = true;
+  placeFaucet();
+  window.matchMedia("(max-width: 760px)").addEventListener?.("change", placeFaucet);
   initTabs();
   initHistory();
   initShell();

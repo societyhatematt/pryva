@@ -264,6 +264,14 @@
     <aside class="app-rail" aria-hidden="false">
       <a class="rail-brand" href="#/" aria-label="Back to Pryva home"><img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" /><span>Pryva</span></a>
       <div class="rail-bottom">
+        <div class="rail-faucet" id="faucet-bar">
+          <div class="faucet-copy">
+            <strong><span aria-hidden="true">◍</span> Faucet</strong>
+            <span id="faucet-status">0.005 tBNB daily.</span>
+          </div>
+          <input id="input-faucet-address" type="text" placeholder="0x address" autocomplete="off" spellcheck="false" aria-label="Wallet address for faucet" />
+          <button class="btn btn-primary" id="btn-faucet">Claim 0.005 tBNB</button>
+        </div>
         <a href="https://github.com/societyhatematt/pryva" target="_blank" rel="noreferrer"><span aria-hidden="true">?</span>Docs</a>
         <a href="#/"><span aria-hidden="true">⌂</span>Home</a>
       </div>
@@ -306,14 +314,7 @@
       </div>
       <div id="privy-root"></div>
 
-      <div class="faucet-bar card" id="faucet-bar">
-        <div class="faucet-copy">
-          <strong>Need test gas?</strong>
-          <span id="faucet-status">Claim 0.005 tBNB here, once per address per day. Enough to test Pryva.</span>
-        </div>
-        <input id="input-faucet-address" type="text" placeholder="0x wallet address" autocomplete="off" spellcheck="false" />
-        <button class="btn btn-primary" id="btn-faucet">Claim 0.005 tBNB</button>
-      </div>
+      <div id="mobile-faucet-slot"></div>
 
       <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
         <button class="app-tab active" id="tab-btn-setup" role="tab" aria-selected="true" aria-controls="panel-setup" data-app-tab="setup"><span class="rail-icon" aria-hidden="true">✓</span><span>Setup</span><span class="rail-badge" id="badge-setup">5</span></button>

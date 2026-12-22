@@ -5,12 +5,18 @@ export const CONFIG = {
   chainId: 97,
   chainIdHex: "0x61",
   chainName: "BNB Smart Chain Testnet",
-  nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
+  // Canonical viem/chainlist values. Rabby can reject an added network
+  // when the native currency name does not match what it expects.
+  nativeCurrency: { name: "BNB", symbol: "tBNB", decimals: 18 },
   rpcUrl: "https://bsc-testnet-dataseed.bnbchain.org",
   // Read fallbacks, fastest first in 2026-12-19 bench (dataseed ~70ms
   // eth_call, s2 seed ~78ms, publicnode ~76ms but slower blocks).
+  // All four answered eth_chainId 0x61 when rechecked 2026-12-22; the
+  // wallet add-chain flow tries each one separately for Rabby users
+  // whose region or wallet rejects the first endpoint.
   rpcUrls: [
     "https://bsc-testnet-dataseed.bnbchain.org",
+    "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
     "https://data-seed-prebsc-1-s2.bnbchain.org:8545",
     "https://bsc-testnet-rpc.publicnode.com",
   ],

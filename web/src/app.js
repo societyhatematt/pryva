@@ -9,6 +9,7 @@ import { normalizeHandle, validHandle } from "./validation.js";
 import { track, trackPageview } from "./analytics.js";
 import { clearChunkReloadGuard, reloadOnceForChunk } from "./chunk-retry.js";
 import { shouldOpenOnboarding } from "./onboarding.js";
+import { addChainAttempts, isUserRejection, manualNetworkFields } from "./wallet-chain.js";
 
 const $ = (id) => document.getElementById(id);
 // Fast reads: fallback across public endpoints, first answer wins.
@@ -670,35 +671,69 @@ function refreshButtons() {
 
 /* ---------------- wallet ---------------- */
 
+function openManualNetwork(reason) {
+  const backdrop = $("network-backdrop");
+  if (!backdrop) return;
+  const list = $("network-fields");
+  list.innerHTML = "";
+  for (const [label, value] of manualNetworkFields(CONFIG)) {
+    const row = document.createElement("div");
+    row.className = "network-field";
+    const name = document.createElement("span"); name.textContent = label;
+    const code = document.createElement("code"); code.textContent = value;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "icon-btn"; btn.textContent = "Copy";
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(value); btn.textContent = "Copied"; }
+      catch { btn.textContent = "Select + copy"; }
+      setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+    });
+    row.append(name, code, btn);
+    list.append(row);
+  }
+  if (reason) $("network-reason").textContent = reason;
+  backdrop.hidden = false;
+  $("btn-network-close")?.focus();
+}
+
+function closeManualNetwork() {
+  const backdrop = $("network-backdrop");
+  if (backdrop) backdrop.hidden = true;
+}
+
 async function ensureChain(eip1193) {
-  const current = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
-  if (current && parseInt(current, 16) === CONFIG.chainId) return;
+  const onChain = async () => {
+    const current = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
+    return Boolean(current && parseInt(current, 16) === CONFIG.chainId);
+  };
+  if (await onChain()) return;
   const switchChain = () => eip1193.request({
     method: "wallet_switchEthereumChain",
     params: [{ chainId: CONFIG.chainIdHex }],
   });
   try {
     await switchChain();
+    if (await onChain()) return;
   } catch (e) {
-    const msg = String(e?.message || e || "");
-    const notAdded = e?.code === 4902 || /unrecognized chain|not added|unknown chain|chain.*not.*found/i.test(msg);
-    if (!notAdded) {
-      const current = await eip1193.request({ method: "eth_chainId" }).catch(() => null);
-      if (current && parseInt(current, 16) === CONFIG.chainId) return;
-      throw e;
-    }
-    await eip1193.request({
-      method: "wallet_addEthereumChain",
-      params: [{
-        chainId: CONFIG.chainIdHex,
-        chainName: CONFIG.chainName,
-        nativeCurrency: CONFIG.nativeCurrency,
-        rpcUrls: [CONFIG.rpcUrl],
-        blockExplorerUrls: [CONFIG.explorerUrl],
-      }],
-    });
-    await switchChain();
+    if (await onChain()) return;
+    if (isUserRejection(e)) throw e;
+    // Rabby and others do not always return 4902 for a missing chain,
+    // so any non-rejection switch failure falls through to add-chain.
   }
+  let lastError = null;
+  for (const params of addChainAttempts(CONFIG)) {
+    try {
+      await eip1193.request({ method: "wallet_addEthereumChain", params: [params] });
+      await switchChain().catch(() => {});
+      if (await onChain()) return;
+    } catch (e) {
+      if (await onChain()) return;
+      if (isUserRejection(e)) throw e;
+      lastError = e;
+    }
+  }
+  openManualNetwork("Your wallet would not add BSC testnet automatically. In Rabby: Settings, then Add Custom Network, and paste these exact values. If the first RPC is rejected, use the backup RPC URL.");
+  throw lastError || new Error("Wallet could not add BSC testnet. Use the manual network settings shown.");
 }
 
 async function connectWithProvider(eip1193, { source = "metamask", address = null, autoFaucet = false } = {}) {
@@ -745,14 +780,25 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   }
 }
 
+function injectedWallet() {
+  const eth = window.ethereum;
+  if (!eth) return null;
+  // With several extensions installed, window.ethereum.providers holds
+  // each one. Prefer Rabby when present, since its users reported the
+  // add-chain failure and MetaMask may be shadowing it as the default.
+  const providers = Array.isArray(eth.providers) ? eth.providers : [];
+  return providers.find((p) => p?.isRabby) || eth;
+}
+
 async function connect() {
-  if (!window.ethereum) {
-    toast(privyConfigured ? "No MetaMask found. Sign up with email instead." : "No wallet found. Install MetaMask, then reload.", true);
-    logActivity(privyConfigured ? "No MetaMask in this browser. Sign up with email above instead." : "No wallet in this browser. Install MetaMask, then reload.", true);
-    setTimeout(() => { const el = $("tx-status"); if (el && /MetaMask|No wallet/.test(el.textContent)) { el.hidden = true; el.textContent = ""; } }, 6000);
+  const wallet = injectedWallet();
+  if (!wallet) {
+    toast(privyConfigured ? "No browser wallet found. Sign up with email instead." : "No wallet found. Install MetaMask or Rabby, then reload.", true);
+    logActivity(privyConfigured ? "No browser wallet in this browser. Sign up with email above instead." : "No wallet in this browser. Install MetaMask or Rabby, then reload.", true);
+    setTimeout(() => { const el = $("tx-status"); if (el && /browser wallet|No wallet/.test(el.textContent)) { el.hidden = true; el.textContent = ""; } }, 6000);
     return;
   }
-  await connectWithProvider(window.ethereum, { source: "metamask" });
+  await connectWithProvider(wallet, { source: "metamask" });
 }
 
 async function maybeAutoClaimFaucet() {
@@ -1706,6 +1752,9 @@ export function initApp() {
   });
   maybeOpenSigninIntent();
   $("btn-metamask").addEventListener("click", (e) => run(e.currentTarget, "Connecting", connect));
+  $("btn-network-manual")?.addEventListener("click", () => openManualNetwork());
+  $("btn-network-close")?.addEventListener("click", closeManualNetwork);
+  $("network-backdrop")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeManualNetwork(); });
   if (privyConfigured) {
     $("demo-banner-text").innerHTML =
       "<strong>Sign up with email.</strong> Pryva creates your wallet and sponsors your test gas. " +
@@ -1724,7 +1773,7 @@ export function initApp() {
         // Stale cached index after a deploy: reload once for fresh chunks.
         if (reloadOnceForChunk(e, "privy")) return;
         console.error("Privy failed to load", e);
-        logActivity("Email sign up failed to load. Refresh the page, or use MetaMask below.", true);
+        logActivity("Email sign up failed to load. Refresh the page, or use a browser wallet below.", true);
       });
   }
   $("menu-copy").addEventListener("click", async () => {
@@ -1824,7 +1873,7 @@ export function initApp() {
       .then((accs) => { if (accs?.length) connect().catch(() => {}); })
       .catch(() => {});
   } else if (!privyConfigured) {
-    logActivity("No wallet detected yet. Sign up with email, or install MetaMask to use your own wallet.");
+    logActivity("No wallet detected yet. Sign up with email, or install MetaMask or Rabby to use your own wallet.");
   }
   refreshButtons();
 }

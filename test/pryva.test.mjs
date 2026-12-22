@@ -5,6 +5,7 @@ import { normalizeHandle, validHandle } from "../web/src/validation.js";
 import { FaucetRateLimiter } from "../web/faucet-rate-limit.mjs";
 import { PRYVA_ABI } from "../web/src/abi.js";
 import { shouldOpenOnboarding } from "../web/src/onboarding.js";
+import { addChainAttempts, isUserRejection, manualNetworkFields, privyLoginMethods } from "../web/src/wallet-chain.js";
 
 const artifact = JSON.parse(readFileSync("artifacts/PryvaPay.json", "utf8"));
 const abiNames = new Set(artifact.abi.map((x) => x.name).filter(Boolean));
@@ -66,4 +67,27 @@ test("first-time onboarding opens once, returning users never", () => {
   assert.equal(shouldOpenOnboarding({ ...fresh, hasHandle: true }), false);
   assert.equal(shouldOpenOnboarding({ ...fresh, seen: true }), false);
   assert.equal(shouldOpenOnboarding({ ...fresh, source: "metamask" }), false);
+});
+
+
+test("Rabby add-chain tries every RPC separately, then all together", () => {
+  const cfg = {
+    chainId: 97, chainIdHex: "0x61", chainName: "BNB Smart Chain Testnet",
+    nativeCurrency: { name: "BNB", symbol: "tBNB", decimals: 18 },
+    rpcUrl: "https://a.example", rpcUrls: ["https://a.example", "https://b.example", "https://a.example"],
+    explorerUrl: "https://testnet.bscscan.com",
+  };
+  const attempts = addChainAttempts(cfg);
+  assert.deepEqual(attempts.map((a) => a.rpcUrls), [["https://a.example"], ["https://b.example"], ["https://a.example", "https://b.example"]]);
+  assert.equal(attempts[0].chainId, "0x61");
+  assert.equal(attempts[0].nativeCurrency.symbol, "tBNB");
+  assert.deepEqual(manualNetworkFields(cfg).slice(2, 5), [["Backup RPC URL", "https://b.example"], ["Chain ID", "97"], ["Currency symbol", "tBNB"]]);
+  assert.equal(isUserRejection({ code: 4001 }), true);
+  assert.equal(isUserRejection(new Error("RPC unavailable")), false);
+});
+
+test("Google login only offered when Privy dashboard enables it", () => {
+  assert.deepEqual(privyLoginMethods({ email_auth: true, google_oauth: false, wallet_auth: true }), ["email", "wallet"]);
+  assert.deepEqual(privyLoginMethods({ email_auth: true, google_oauth: true, wallet_auth: true }), ["email", "google", "wallet"]);
+  assert.deepEqual(privyLoginMethods(null), ["email", "wallet"]);
 });

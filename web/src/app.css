@@ -498,3 +498,9 @@
 input.invalid{outline:2px solid #b3261e!important;outline-offset:1px}
 .payroll-row .pr-status{grid-column:1/-1;margin:0;min-height:1.1em}
 #faucet-validation{margin:0}
+.network-modal{width:min(560px,100%);max-height:min(88vh,760px);overflow:auto}
+.network-fields{display:grid;gap:.55rem}
+.network-field{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.65rem .75rem;border:1px solid #EAE7EC;border-radius:14px;background:rgba(253,252,253,.8)}
+.network-field span{font-size:.78rem;font-weight:800;color:#65636D}
+.network-field code{font-family:var(--mono);font-size:.82rem;color:#211F26;overflow-wrap:anywhere}
+@media(max-width:560px){.network-field{grid-template-columns:minmax(0,1fr) auto}.network-field span{grid-column:1/-1}}

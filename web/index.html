@@ -308,9 +308,10 @@
       </div>
 
       <div class="demo-banner" id="demo-banner">
-        <span id="demo-banner-text"><strong>Demo mode.</strong> Connect a wallet to send real testnet payments. No wallet? Install MetaMask first.
+        <span id="demo-banner-text"><strong>Demo mode.</strong> Connect a wallet to send real testnet payments. No wallet? Sign up with email, or install MetaMask or Rabby.
         Everything below is test tokens, no real funds.</span>
-        <button class="btn btn-outline" id="btn-metamask" hidden>Use MetaMask</button>
+        <button class="btn btn-outline" id="btn-metamask" hidden>Use browser wallet</button>
+        <button class="btn btn-ghost" id="btn-network-manual" type="button">Rabby network help</button>
       </div>
       <div id="privy-root"></div>
 
@@ -570,6 +571,18 @@
         <button class="btn btn-primary btn-block" id="btn-onboard-fund">Mint + wrap cUSDC</button>
       </div>
       <button class="btn btn-ghost btn-block" id="btn-onboard-continue" hidden>Skip for now, claim my name</button>
+    </div>
+  </div>
+
+  <div class="faucet-backdrop" id="network-backdrop" hidden>
+    <div class="faucet-modal network-modal" role="dialog" aria-modal="true" aria-labelledby="network-title">
+      <button class="sheet-close" id="btn-network-close" type="button" aria-label="Close network help">×</button>
+      <div class="faucet-copy">
+        <strong id="network-title">Add BSC testnet manually</strong>
+        <span id="network-reason">In Rabby: Settings, then Add Custom Network, and paste these exact values. If the first RPC is rejected, use the backup RPC URL.</span>
+      </div>
+      <div class="network-fields" id="network-fields"></div>
+      <p class="field-note">Currency symbol is tBNB. If Rabby still rejects it, try symbol BNB with the same chain ID 97, then reconnect here.</p>
     </div>
   </div>
 

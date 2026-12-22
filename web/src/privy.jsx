@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useWallets, useLogin } from "@privy-io/react-auth";
 import { bscTestnet } from "viem/chains";
 import { CONFIG } from "./config.js";
+import { privyLoginMethods } from "./wallet-chain.js";
 
 const pryvaChain = {
   ...bscTestnet,
@@ -17,7 +18,15 @@ const pryvaChain = {
 
 function Bridge({ bridge }) {
   const { ready, authenticated, user, logout, createWallet } = usePrivy();
-  const { login } = useLogin({ onError: (e) => { if (!/exited_auth_flow/i.test(String(e?.message || e))) bridge.log(`Sign in failed: ${e?.message || e}`, true); } });
+  const { login } = useLogin({ onError: (e) => {
+    const msg = String(e?.message || e);
+    if (/exited_auth_flow/i.test(msg)) return;
+    if (/google|oauth|not allowed|not enabled/i.test(msg)) {
+      bridge.log("Google sign in is not enabled for Pryva yet. Use email sign in instead.", true);
+      return;
+    }
+    bridge.log(`Sign in failed: ${msg}`, true);
+  } });
   const { wallets, ready: walletsReady } = useWallets();
   const connectingRef = useRef(null);
   const connectAttemptRef = useRef({ address: null, at: 0 });
@@ -111,15 +120,32 @@ function Bridge({ bridge }) {
   return null;
 }
 
-export function mountPrivy(bridge) {
+async function fetchPrivyAppConfig() {
+  // Public app config, no secret involved. Tells us which login methods
+  // the dashboard actually enabled, so we never offer a Google button
+  // that fails with "not allowed".
+  try {
+    const res = await fetch(`https://auth.privy.io/api/v1/apps/${CONFIG.privyAppId}`, {
+      headers: { "privy-app-id": CONFIG.privyAppId },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function mountPrivy(bridge) {
   const el = document.getElementById("privy-root");
   if (!el || el.dataset.mounted) return;
   el.dataset.mounted = "1";
+  const loginMethods = privyLoginMethods(await fetchPrivyAppConfig());
   createRoot(el).render(
     <PrivyProvider
       appId={CONFIG.privyAppId}
       config={{
-        loginMethods: ["email", "google", "wallet"],
+        loginMethods,
         appearance: {
           theme: "light",
           accentColor: "#211F26",

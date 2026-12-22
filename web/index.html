@@ -22,6 +22,7 @@
         <a href="#contact">Contact</a>
       </nav>
       <div class="nav-cta">
+        <button class="btn btn-ghost" id="nav-signin" type="button">Sign in</button>
         <a class="btn btn-primary" href="#/setup">Launch app</a>
       </div>
     </header>
@@ -228,7 +229,7 @@
         </div>
         <div class="cards-3">
           <article class="card price-card reveal"><h3>Personal</h3><p class="price">$0</p><p>Pay and get paid by handle. Private payslips and income proof included.</p><a class="btn btn-outline btn-block" href="#/setup">Start free</a></article>
-          <article class="card price-card featured reveal"><span class="chip chip-primary">For teams</span><h3>Teams</h3><p class="price">$<span data-price data-monthly="6" data-annual="5">6</span><small> / person / month</small></p><p>Batch payroll, sealed salaries, auditor access and run records.</p><a class="btn btn-primary btn-block" href="#/payroll">Run payroll</a></article>
+          <article class="card price-card featured reveal"><span class="chip chip-primary">For teams</span><h3>Teams</h3><p class="price">$<span data-price data-monthly="6" data-annual="5">6</span><small> / person / month</small></p><p>Batch payroll, sealed salaries, auditor access and run records.</p><p class="fine billing-note" id="billing-note">Billed monthly. Cancel anytime.</p><a class="btn btn-primary btn-block" href="#/payroll">Run payroll</a></article>
           <article class="card price-card reveal"><h3>Scale</h3><p class="price">Custom</p><p>Larger teams, custom disclosure rules and support.</p><a class="btn btn-outline btn-block" href="https://x.com/mattdreams" target="_blank" rel="noreferrer">Talk to us</a></article>
         </div>
       </section>
@@ -247,7 +248,13 @@
       </section>
 
       <section class="final-cta" id="contact">
+        <p class="eyebrow reveal">Contact</p>
         <h2 class="reveal">Pay @anyone.<br />Nobody else sees amounts.</h2>
+        <p class="contact-copy reveal">Questions, bugs or a payroll pilot? Reach us where we already answer.</p>
+        <div class="contact-methods reveal">
+          <a class="contact-method" href="https://github.com/societyhatematt/pryva/issues" target="_blank" rel="noreferrer"><strong>GitHub issues</strong><span>Report a bug or request a feature</span></a>
+          <a class="contact-method" href="https://x.com/mattdreams" target="_blank" rel="noreferrer"><strong>X @mattdreams</strong><span>Message the builder directly</span></a>
+        </div>
         <a class="btn btn-primary btn-lg reveal" href="#/pay">Start paying privately →</a>
       </section>
     </main>
@@ -255,7 +262,7 @@
     <footer class="footer">
       <div class="brand"><img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" /><span>Pryva</span></div>
       <p>Private payments and payroll. BSC testnet · Zama FHE · test tokens only. Email auth by Privy, anonymous Umami analytics (no amounts or PII), public RPCs see request metadata.</p>
-      <nav><a href="#how">How it works</a><a href="#teams">Teams</a><a href="#security">Security</a><a href="#/setup">Open app</a></nav>
+      <nav><a href="#how">How it works</a><a href="#teams">Teams</a><a href="#security">Security</a><a href="#contact">Contact</a><a href="https://github.com/societyhatematt/pryva/issues" target="_blank" rel="noreferrer">GitHub</a><a href="https://x.com/mattdreams" target="_blank" rel="noreferrer">X</a><a href="#/setup">Open app</a></nav>
     </footer>
   </div>
 
@@ -567,6 +574,26 @@
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
+  <script>
+    // Set the correct view and tab synchronously from the hash, before
+    // the module bundle loads, so reloads never flash the Setup tab.
+    (function () {
+      var tabs = ["setup", "pay", "payroll", "history", "proof"];
+      var legacy = (location.hash.match(/[?&]tab=([a-z]+)/) || [])[1];
+      var m = location.hash.match(/^#\/(setup|pay|payroll|history|proof)(?:[?/]|$)/);
+      var tab = tabs.indexOf(legacy) >= 0 ? legacy : (m ? m[1] : null);
+      if (!tab) return;
+      document.getElementById("view-landing").hidden = true;
+      document.getElementById("view-pay").hidden = false;
+      tabs.forEach(function (name) {
+        var btn = document.getElementById("tab-btn-" + name);
+        var panel = document.getElementById("panel-" + name);
+        var active = name === tab;
+        if (btn) { btn.classList.toggle("active", active); btn.setAttribute("aria-selected", String(active)); btn.tabIndex = active ? 0 : -1; }
+        if (panel) panel.hidden = !active;
+      });
+    })();
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

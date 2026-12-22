@@ -115,6 +115,98 @@ function toast(msg, isError = false) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { el.className = ""; setTimeout(() => { if (!el.className) el.textContent = ""; }, 500); }, 5200);
 }
+function clearToast() {
+  const el = $("toast");
+  clearTimeout(toast._t);
+  if (el) { el.className = ""; el.textContent = ""; }
+}
+
+/* ---- Privy modal open guard ----
+   A double-click used to open then instantly close the modal: the
+   second click landed on Privy's backdrop. Opening is idempotent
+   while the modal is opening or open, and a short capture shield
+   swallows the trailing click of a double-click. */
+let privyOpeningUntil = 0;
+let privyModalOpen = false;
+function isVisibleEl(el) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden";
+}
+function findPrivyDialog() {
+  const ours = ["command-backdrop", "faucet-backdrop", "tx-sheet-backdrop"];
+  return [...document.querySelectorAll('[role="dialog"], [class*="privy" i] [role="dialog"]')]
+    .find((el) => isVisibleEl(el) && !ours.some((id) => el.closest(`#${id}`))) || null;
+}
+function watchPrivyModal() {
+  if (watchPrivyModal.done) return;
+  watchPrivyModal.done = true;
+  const sync = () => {
+    const open = Boolean(findPrivyDialog());
+    if (open) { privyModalOpen = true; privyOpeningUntil = Date.now() + 60000; }
+    else if (privyModalOpen) {
+      privyModalOpen = false;
+      // Brief cooldown so the closing click cannot bounce it back open.
+      privyOpeningUntil = Math.min(privyOpeningUntil, Date.now() + 350);
+    }
+  };
+  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+}
+function shieldTrailingClicks(ms = 900) {
+  const swallow = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+  for (const type of ["pointerdown", "mousedown", "click"]) {
+    document.addEventListener(type, swallow, true);
+  }
+  setTimeout(() => {
+    for (const type of ["pointerdown", "mousedown", "click"]) {
+      document.removeEventListener(type, swallow, true);
+    }
+  }, ms);
+}
+function openPrivyLogin() {
+  if (account) return true;
+  const now = Date.now();
+  if (privyModalOpen || findPrivyDialog() || now < privyOpeningUntil) return true; // already opening/open
+  if (!privyLogin) { toast("Loading sign up, one second…"); return false; }
+  privyOpeningUntil = now + 4000; // until the modal appears (observer extends it)
+  shieldTrailingClicks();
+  track("signup_open");
+  if (privyAuthenticated) {
+    // Stale Privy session with no connected wallet: login() is a
+    // no-op while authenticated, so reset then reopen the modal.
+    toast("Resetting sign in…");
+    Promise.resolve(privyLogout?.()).catch(() => {}).then(() => setTimeout(() => {
+      privyOpeningUntil = Date.now() + 4000;
+      shieldTrailingClicks();
+      privyLogin();
+    }, 350));
+  } else privyLogin();
+  return true;
+}
+function maybeOpenSigninIntent() {
+  let intent = false;
+  try { intent = sessionStorage.getItem("pryva-open-signin") === "1"; } catch {}
+  if (!intent || account) return;
+  if (!privyLogin) return; // register callback retries when Privy loads
+  try { sessionStorage.removeItem("pryva-open-signin"); } catch {}
+  if (!privyAuthenticated) openPrivyLogin();
+}
+function closePrivyModal() {
+  const dialog = findPrivyDialog();
+  if (!dialog) return false;
+  const candidates = [...dialog.querySelectorAll("button, [role='button']")].filter(isVisibleEl);
+  const close = candidates.find((b) => /close/i.test(b.getAttribute("aria-label") || ""))
+    || candidates.find((b) => /close/i.test(b.dataset?.testid || ""))
+    || candidates.find((b) => ["×", "✕", "x"].includes((b.textContent || "").trim().toLowerCase()))
+    // Icon-only button in the dialog header is Privy's X.
+    || candidates.find((b) => !(b.textContent || "").trim() && b.querySelector("svg"));
+  if (!close) return false;
+  privyModalOpen = false;
+  privyOpeningUntil = Date.now() + 350;
+  close.click();
+  return true;
+}
 
 function logActivity(html, isError = false) {
   // Progress and info go to the status line. Only real transactions
@@ -1559,27 +1651,13 @@ export function initApp() {
   updatePayrollCount();
   $("btn-add-row").addEventListener("click", () => { rows.append(payrollRow()); updatePayrollCount(); });
 
-  let lastSignupClick = 0;
+  watchPrivyModal();
   $("btn-connect").addEventListener("click", (e) => {
     if (account) { toggleWalletMenu(); return; }
-    const nowClick = Date.now();
-    if (nowClick - lastSignupClick < 1500) return; // double-click must not toggle Privy closed
-    lastSignupClick = nowClick;
-    if (privyConfigured) {
-      if (privyLogin) {
-        track("signup_open");
-        if (privyAuthenticated) {
-          // Stale Privy session with no connected wallet: login() is a
-          // no-op while authenticated, so reset then reopen the modal.
-          toast("Resetting sign in…");
-          Promise.resolve(privyLogout?.()).catch(()=>{}).then(()=>setTimeout(()=>privyLogin(),350));
-        } else privyLogin();
-      }
-      else toast("Loading sign up, one second…");
-      return;
-    }
+    if (privyConfigured) { openPrivyLogin(); return; }
     run(e.currentTarget, "Connecting", connect);
   });
+  maybeOpenSigninIntent();
   $("btn-metamask").addEventListener("click", (e) => run(e.currentTarget, "Connecting", connect));
   if (privyConfigured) {
     $("demo-banner-text").innerHTML =
@@ -1590,7 +1668,7 @@ export function initApp() {
         clearChunkReloadGuard("privy");
         m.mountPrivy({
           connectWithProvider,
-          register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); },
+          register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); maybeOpenSigninIntent(); },
           isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
           log: (msg, isError) => logActivity(msg, isError),
         });
@@ -1615,10 +1693,14 @@ export function initApp() {
     if (e.key !== "Escape") return;
     toggleWalletMenu(false);
     // Privy modal (including email code screen): close via its own X.
-    const privyClose = document.querySelector(
-      '[class*="privy"] button[aria-label*="close" i], [id*="privy"] button[aria-label*="close" i], div[role="dialog"] button[aria-label*="close" i]');
-    if (privyClose && privyClose.offsetParent) privyClose.click();
-  });
+    // Capture phase, and visibility by rect: fixed-position dialogs
+    // have no offsetParent, which is why Esc used to do nothing.
+    if (closePrivyModal()) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  // Leaving the app (Home / landing) clears any app toast.
+  const clearOnLeave = () => { if (!isAppHash()) clearToast(); };
+  window.addEventListener("hashchange", clearOnLeave);
+  window.addEventListener("popstate", clearOnLeave);
   $("input-faucet-address").addEventListener("input", updateFaucetValidation);
   updateFaucetValidation();
   validateAmountInput($("input-pay-amount"));

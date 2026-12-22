@@ -401,3 +401,18 @@ body{background:#F2EFF3;color:#211F26}
   #individuals .use-card,.proof-tab-link{transition:none}
   #individuals .use-card:hover,.proof-tab-link:hover{transform:none}
 }
+
+/* Contact methods + billing note + landing Sign in */
+.billing-note{margin:.2rem 0 .6rem;font-weight:650;color:#5f5273}
+.final-cta .eyebrow{color:#5f5273}
+.contact-copy{max-width:34rem;margin:0 auto 1.4rem;color:#4a4356;font-size:1.05rem}
+.contact-methods{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin:0 auto 2rem;max-width:720px}
+.contact-method{display:flex;flex-direction:column;gap:.15rem;text-align:left;background:rgba(253,252,253,.82);border:1px solid rgba(253,252,253,.9);border-radius:18px;padding:1rem 1.25rem;min-width:min(300px,100%);transition:transform .2s,box-shadow .2s}
+.contact-method:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(95,82,115,.16)}
+.contact-method strong{color:#211F26}
+.contact-method span{color:#65636D;font-size:.92rem}
+#site-nav #nav-signin{color:#211F26;font-weight:700}
+@media(max-width:640px){
+  #view-landing .nav-cta #nav-signin{display:inline-flex;padding:.55rem .7rem;font-size:.95rem}
+  .contact-method{min-width:100%}
+}

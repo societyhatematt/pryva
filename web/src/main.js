@@ -42,11 +42,32 @@ function jumpToTop() {
 }
 
 let wasPay = false;
+function clearToast() {
+  const el = document.getElementById("toast");
+  if (el) { el.className = ""; el.textContent = ""; }
+}
+function paintTab(tab) {
+  // Synchronous tab paint before the app chunk loads, so a reload on
+  // #/pay never flashes the Setup tab that is active in the markup.
+  for (const name of APP_ROUTES) {
+    const btn = document.getElementById(`tab-btn-${name}`);
+    const panel = document.getElementById(`panel-${name}`);
+    const active = name === tab;
+    if (btn) {
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+      btn.tabIndex = active ? 0 : -1;
+    }
+    if (panel) panel.hidden = !active;
+  }
+}
 function route() {
   const tab = appTabFromHash();
   const isPay = Boolean(tab);
   if (isPay && location.hash.includes("tab=")) history.replaceState(null, "", `#/${tab}`);
   trackPageview(isPay ? `/${tab}` : "/");
+  if (isPay) paintTab(tab);
+  else clearToast(); // app toasts (MetaMask etc.) never linger on landing
   landing.hidden = isPay;
   payView.hidden = !isPay;
   if (isPay) {
@@ -80,6 +101,14 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   history.pushState(null, "", a.getAttribute("href"));
   target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+});
+
+/* Landing Sign in: enter the app and open Privy as soon as it loads. */
+document.getElementById("nav-signin")?.addEventListener("click", () => {
+  try { sessionStorage.setItem("pryva-open-signin", "1"); } catch {}
+  track("signup_open", { from: "landing_nav" });
+  if (location.hash === "#/setup") route();
+  else location.hash = "#/setup";
 });
 
 /* ---------- reveal on scroll ---------- */
@@ -213,6 +242,10 @@ proofIo.observe(document.getElementById("proof"));
 document.querySelectorAll(".billing").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".billing").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll("[data-price]").forEach((el) => { el.textContent = el.dataset[b.dataset.billing]; });
+  const note = document.getElementById("billing-note");
+  if (note) note.textContent = b.dataset.billing === "annual"
+    ? "Billed annually. $60 per person per year."
+    : "Billed monthly. Cancel anytime.";
 }));
 
 route();

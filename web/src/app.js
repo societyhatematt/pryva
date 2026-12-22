@@ -1240,6 +1240,7 @@ function tabFromHash() {
 function isAppHash() { return Boolean(tabFromHash()); }
 
 function selectTab(name, { focus = false, updateHash = true, user = false } = {}) {
+  name = String(name || "").trim().toLowerCase();
   if (!APP_TABS.includes(name)) name = "setup";
   if (user) { userPickedTab = true; window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
   currentTab = name;
@@ -1318,14 +1319,14 @@ function syncShellSummary() {
 
 const KNOWN_CLAIMED_HANDLES = ["matt", "mattdreams", "pryva"];
 let searchLookup = null; // {handle, owner} from onchain resolve
-function commandItems() {
+function commandItems(query = "") {
   const actions = [
-    ["Pay", "Pay", "Send to a handle, amount sealed", "↗"],
-    ["Pay", "Payroll", "Run one sealed team payroll", "▦"],
-    ["Pay", "Proof", "Create a threshold income proof", "◆"],
-    ["Pay", "Setup", "Handle, test money and approval", "✓"],
-    ["Pay", "History", "Payslips and escrow claims", "◷"],
-  ].map(([group, tab, sub, icon]) => ({ group: "Actions", title: tab, sub, icon, tab }));
+    ["Pay", "Send to a handle, amount sealed", "↗"],
+    ["Payroll", "Run one sealed team payroll", "▦"],
+    ["Proof", "Create a threshold income proof", "◆"],
+    ["Setup", "Handle, test money and approval", "✓"],
+    ["History", "Payslips and escrow claims", "◷"],
+  ].map(([title, sub, icon]) => ({ group: "Actions", title, sub, icon, tab: title.toLowerCase() }));
   const handles = new Map(KNOWN_CLAIMED_HANDLES.map((h) => [h, `@${h}`]));
   const own = $("wallet-handle")?.textContent?.trim();
   if (own?.startsWith("@")) handles.set(own.toLowerCase(), own);
@@ -1344,7 +1345,7 @@ function commandItems() {
       ? "Claimed handle · Pay privately" : "Pay this handle privately",
     icon: "@", tab: "pay", handle: handle.slice(1),
   }));
-  if (searchLookup && !handles.has(searchLookup.handle)) {
+  if (searchLookup && normalizeHandle(query) === searchLookup.handle && !handles.has(searchLookup.handle)) {
     handleItems.push({
       group: "Handles", title: `@${searchLookup.handle}`,
       sub: searchLookup.owner && searchLookup.owner !== ethers.ZeroAddress
@@ -1392,7 +1393,7 @@ function initShell() {
   const choose = (item) => {
     if (!item) return;
     close();
-    selectTab(item.tab, { user: true });
+    selectTab(String(item.tab || "").toLowerCase(), { user: true });
     if (item.handle) {
       $("input-pay-handle").value = item.handle;
       $("input-pay-handle").dispatchEvent(new Event("input", { bubbles: true }));
@@ -1401,16 +1402,26 @@ function initShell() {
   };
   const render = () => {
     const query = input.value.trim().toLowerCase();
-    visible = commandItems().filter((item) => !query || `${item.group} ${item.title} ${item.sub}`.toLowerCase().includes(query));
+    const qHandle = normalizeHandle(query);
+    if (!qHandle || searchLookup?.handle !== qHandle) searchLookup = null;
+    visible = commandItems(query).filter((item) => !query || `${item.group} ${item.title} ${item.sub}`.toLowerCase().includes(query));
     activeIndex = Math.min(activeIndex, Math.max(0, visible.length - 1));
     let lastGroup = "";
-    const qHandle = normalizeHandle(query);
     if (qHandle && validHandle(qHandle) && !KNOWN_CLAIMED_HANDLES.includes(qHandle)
         && searchLookup?.handle !== qHandle && !visible.some((i) => i.handle === qHandle)) {
       searchLookup = { handle: qHandle, owner: null, pending: true };
       pryvaRead.resolveHandle(qHandle)
-        .then((owner) => { handleCache.set(qHandle, { owner, at: Date.now() }); searchLookup = { handle: qHandle, owner }; if (!backdrop.hidden) render(); })
-        .catch(() => { searchLookup = { handle: qHandle, owner: null }; });
+        .then((owner) => {
+          handleCache.set(qHandle, { owner, at: Date.now() });
+          if (normalizeHandle(input.value.trim().toLowerCase()) !== qHandle) return;
+          searchLookup = { handle: qHandle, owner };
+          if (!backdrop.hidden) render();
+        })
+        .catch(() => {
+          if (normalizeHandle(input.value.trim().toLowerCase()) === qHandle) {
+            searchLookup = { handle: qHandle, owner: null };
+          }
+        });
     }
     results.innerHTML = visible.length ? visible.map((item, index) => {
       const group = item.group !== lastGroup ? `<div class="command-group">${item.group}</div>` : "";
@@ -1424,6 +1435,7 @@ function initShell() {
   const open = () => {
     backdrop.hidden = false;
     input.value = "";
+    searchLookup = null;
     activeIndex = 0;
     render();
     setTimeout(() => input.focus(), 30);

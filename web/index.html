@@ -17,15 +17,12 @@
         <span>Pryva</span>
       </a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="#teams">Teams</a>
-        <a href="#security">Security</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="#product">Products</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
       </nav>
       <div class="nav-cta">
-        <a class="btn btn-ghost" href="#/pay">Sign in</a>
-        <a class="btn btn-lime" href="#/pay">Get started</a>
+        <a class="btn btn-primary" href="#/pay">Launch app</a>
       </div>
     </header>
 
@@ -35,18 +32,14 @@
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero-copy">
           <p class="pill reveal"><span class="dot"></span> Private payroll · live on BSC testnet</p>
-          <h1 class="reveal">Pay <span class="lime">@anyone</span>.<br />Nobody sees<br /><span class="lime">amounts.</span></h1>
-          <p class="sub reveal">Tips, invoices and team salaries by handle. Transfer amounts and balances stay encrypted. Sender, receiver and any auditor you grant can reveal.</p>
-          <div class="hero-actions reveal">
-            <a class="btn btn-lime btn-lg" href="#/pay">Start paying privately →</a>
-            <a class="btn btn-outline btn-lg" href="#how">See how it works</a>
+          <h1 class="reveal">Pay <span class="accent-word">@anyone</span>.<br />Nobody sees<br /><span class="accent-word">amounts.</span></h1>
+          <p class="sub hero-sub">Private payments and team payroll by handle, with amounts encrypted onchain.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#/pay">Start paying privately</a>
           </div>
-          <ul class="hero-points reveal">
-            <li>Amounts encrypted with Zama FHE. Sender and receiver can reveal, nobody else.</li>
-          </ul>
         </div>
 
-        <div class="hero-product reveal" id="hero-product">
+        <div class="hero-product" id="product">
           <div class="dash">
             <div class="dash-head">
               <span class="dash-title">December payroll</span>
@@ -60,12 +53,11 @@
                   <button type="button" class="icon-btn" id="hero-reveal" aria-label="Reveal amount as receiver">Reveal</button>
                 </div>
                 <p class="note">For the launch, thanks!</p>
-                <a class="btn btn-lime btn-block" href="#/pay">Send privately</a>
-                <p class="fine">Only @mattdreams can reveal this amount</p>
+                <p class="fine">Only @mattdreams can reveal this amount. Amounts encrypted with Zama FHE.</p>
               </div>
               <div class="dash-card">
-                <div class="dash-card-head"><span>Pay run</span><strong id="gauge-num">0%</strong></div>
-                <div class="gauge"><div class="gauge-fill" id="gauge-fill"></div></div>
+                <div class="dash-card-head"><span>Pay run</span><strong>Sealed by default</strong></div>
+                <div class="gauge"><div class="gauge-fill" style="width:100%"></div></div>
                 <ul class="salary-list">
                   <li><span class="avatar a1">D</span><div><strong>@designer</strong><small>Product design</small></div><span class="blurred amt">$3,200</span><span class="chip">Sealed</span></li>
                   <li><span class="avatar a2">E</span><div><strong>@editor</strong><small>Content</small></div><span class="blurred amt">$2,100</span><span class="chip">Sealed</span></li>
@@ -78,6 +70,16 @@
         </div>
       </section>
 
+
+
+      <section class="scroll-statement" id="about" aria-label="About Pryva">
+        <div class="scroll-statement-sticky">
+          <p class="scroll-statement-text" id="scroll-statement-text">Your salary should not be public. Pryva seals every amount, while handles and timing stay honest and visible.</p>
+          <div class="proof-row" aria-label="Pryva proof points">
+            <span>Sealed by default</span><span>Receiver reveals theirs</span><span>Live on BSC testnet</span>
+          </div>
+        </div>
+      </section>
 
       <!-- Why Pryva: before/after toggle -->
       <section class="section why" id="why">
@@ -104,19 +106,11 @@
         </div>
       </section>
 
-      <section class="statement">
-        <h2 class="reveal">Privacy</h2>
-        <div class="stats">
-          <div class="stat reveal"><strong data-count="0">0</strong><span>amounts visible onchain</span></div>
-          <div class="stat reveal"><strong><span data-count="100">0</span>%</strong><span>of salaries sealed by default</span></div>
-          <div class="stat reveal"><strong data-count="1">0</strong><span>person can reveal: the receiver</span></div>
-        </div>
-      </section>
 
       <!-- How it works -->
       <section class="section" id="how">
         <p class="eyebrow reveal">How it works</p>
-        <h2 class="reveal">How it works</h2>
+        <h2 class="reveal">Private in three steps</h2>
         <div class="cards-3">
           <article class="card reveal"><span class="card-num">1</span><h3>Enter a handle and amount</h3><p>Type @theirhandle, the amount, and an optional note. If they haven't claimed the handle yet, the payment waits in escrow.</p></article>
           <article class="card reveal"><span class="card-num">2</span><h3>The amount is encrypted and sent</h3><p>Your browser encrypts the amount with Zama FHE. Onchain, it's ciphertext. The chain moves money it cannot read.</p></article>
@@ -126,8 +120,8 @@
 
       <!-- Individuals / showcase -->
       <section class="section" id="individuals">
-        <p class="eyebrow reveal">For individuals</p>
-        <h2 class="reveal">For individuals</h2>
+        <p class="eyebrow reveal">Products</p>
+        <h2 class="reveal">One handle, every kind of pay</h2>
         <div class="tabs reveal" role="tablist">
           <button class="tab active" data-tab="0" role="tab">Pay by handle</button>
           <button class="tab" data-tab="1" role="tab">Run team payroll</button>
@@ -150,7 +144,7 @@
       <!-- Teams -->
       <section class="section" id="teams">
         <p class="eyebrow reveal">For teams</p>
-        <h2 class="reveal">For teams</h2>
+        <h2 class="reveal">Payroll without public salaries</h2>
         <div class="bento">
           <article class="card bento-wide reveal"><h3>Batch payroll, one approval</h3><p>Up to ten people per run today, each amount encrypted separately, one transaction. The run total is visible only to you, and an auditor you choose.</p>
             <ul class="salary-list assemble">
@@ -169,7 +163,7 @@
       <section class="section proof-section" id="proof">
         <div class="proof-copy reveal">
           <p class="eyebrow dark">Income proof</p>
-          <h2>Income proof</h2>
+          <h2>Prove it without showing it</h2>
           <p>Rent, visas, loans, brand deals, they ask what you earn. Pryva proves gross inflows through Pryva passed a threshold with an encrypted comparison. Your chosen verifier decrypts only true or false. The exact total stays hidden.</p>
           <p class="fine">Live threshold proof</p>
           <div class="thresholds" role="group" aria-label="Threshold proof amount">
@@ -190,7 +184,7 @@
       <!-- Security -->
       <section class="section light-section" id="security">
         <p class="eyebrow reveal">Security</p>
-        <h2 class="reveal">Security</h2>
+        <h2 class="reveal">Private amounts. Honest limits.</h2>
         <div class="cards-3">
           <article class="card reveal"><h3>What stays private</h3><p>Amounts, balances, salaries and payslips. They're FHE ciphertext onchain, the network computes on them without decrypting.</p></article>
           <article class="card reveal"><h3>What stays public</h3><p>Addresses, handles and timing. Pryva hides what you earn, not that a payment happened. We won't pretend otherwise.</p></article>
@@ -202,7 +196,7 @@
       <!-- Pricing -->
       <section class="section" id="pricing">
         <p class="eyebrow reveal">Pricing</p>
-        <h2 class="reveal">Pricing</h2>
+        <h2 class="reveal">Simple pricing, later</h2>
         <p class="sub reveal">Illustrative pricing. Testnet is free.</p>
         <div class="billing-toggle reveal">
           <button class="billing active" data-billing="monthly">Monthly</button>
@@ -210,7 +204,7 @@
         </div>
         <div class="cards-3">
           <article class="card price-card reveal"><h3>Personal</h3><p class="price">$0</p><p>Pay and get paid by handle. Private payslips and income proof included.</p><a class="btn btn-outline btn-block" href="#/pay">Start free</a></article>
-          <article class="card price-card featured reveal"><span class="chip chip-lime">For teams</span><h3>Teams</h3><p class="price">$<span data-price data-monthly="6" data-annual="5">6</span><small> / person / month</small></p><p>Batch payroll, sealed salaries, auditor access and run records.</p><a class="btn btn-lime btn-block" href="#/pay">Run payroll</a></article>
+          <article class="card price-card featured reveal"><span class="chip chip-primary">For teams</span><h3>Teams</h3><p class="price">$<span data-price data-monthly="6" data-annual="5">6</span><small> / person / month</small></p><p>Batch payroll, sealed salaries, auditor access and run records.</p><a class="btn btn-primary btn-block" href="#/pay">Run payroll</a></article>
           <article class="card price-card reveal"><h3>Scale</h3><p class="price">Custom</p><p>Larger teams, custom disclosure rules and support.</p><a class="btn btn-outline btn-block" href="https://x.com/mattdreams" target="_blank" rel="noreferrer">Talk to us</a></article>
         </div>
       </section>
@@ -218,7 +212,7 @@
       <!-- FAQ -->
       <section class="section" id="faq">
         <p class="eyebrow reveal">FAQ</p>
-        <h2 class="reveal">FAQ</h2>
+        <h2 class="reveal">Questions, answered plainly</h2>
         <div class="faq-list reveal">
           <details><summary>Is this real money?</summary><p>No. Pryva runs on BSC testnet with test tokens while we build. The encryption and contracts are real; the money isn't, yet.</p></details>
           <details><summary>Who can see my amount?</summary><p>You and the person who paid you. Amounts are encrypted with Zama FHE, and decryption rights are granted per payment, an outsider who tries is rejected.</p></details>
@@ -228,9 +222,9 @@
         </div>
       </section>
 
-      <section class="final-cta">
+      <section class="final-cta" id="contact">
         <h2 class="reveal">Pay @anyone.<br />Nobody sees amounts.</h2>
-        <a class="btn btn-lime btn-lg reveal" href="#/pay">Start paying privately →</a>
+        <a class="btn btn-primary btn-lg reveal" href="#/pay">Start paying privately →</a>
       </section>
     </main>
 
@@ -252,7 +246,7 @@
       <div class="nav-cta">
         <a class="btn btn-ghost" href="#/">← Home</a>
         <div class="wallet-menu-wrap">
-          <button class="btn btn-lime" id="btn-connect" aria-haspopup="menu" aria-expanded="false">Sign up / Log in</button>
+          <button class="btn btn-primary" id="btn-connect" aria-haspopup="menu" aria-expanded="false">Sign up / Log in</button>
           <div class="wallet-menu" id="wallet-menu" role="menu" hidden>
             <div class="wallet-menu-addr" id="wallet-menu-addr"></div>
             <button role="menuitem" id="menu-copy">Copy address</button>
@@ -289,8 +283,8 @@
           <strong>Need test gas?</strong>
           <span id="faucet-status">Claim 0.005 tBNB here, once per address per day. Enough to test Pryva.</span>
         </div>
-        <input id="input-faucet-address" type="text" placeholder="Your wallet address (0x...)" autocomplete="off" spellcheck="false" />
-        <button class="btn btn-lime" id="btn-faucet">Claim 0.005 tBNB</button>
+        <input id="input-faucet-address" type="text" placeholder="0x wallet address" autocomplete="off" spellcheck="false" />
+        <button class="btn btn-primary" id="btn-faucet">Claim 0.005 tBNB</button>
       </div>
 
       <nav class="app-tabs" role="tablist" aria-label="Pryva app sections">
@@ -319,7 +313,7 @@
             <div class="handle-input"><span>@</span><input id="input-handle" type="text" placeholder="yourhandle" autocomplete="off" /></div>
           </label>
           <p class="field-note" id="handle-status"></p>
-          <button class="btn btn-lime btn-block" id="btn-register" disabled>Claim handle</button>
+          <button class="btn btn-primary btn-block" id="btn-register" disabled>Claim handle</button>
           <label>Escrow payment ID to refund
             <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
           </label>
@@ -333,7 +327,7 @@
           <label>Amount (test USDC)
             <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
           </label>
-          <button class="btn btn-lime btn-block" id="btn-fund" disabled>Mint + wrap</button>
+          <button class="btn btn-primary btn-block" id="btn-fund" disabled>Mint + wrap</button>
           <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
           <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
         </section>
@@ -360,7 +354,7 @@
             <input id="input-pay-note" type="text" placeholder="For the launch, thanks!" />
           </label>
           <p class="field-note" id="pay-target-status"></p>
-          <button class="btn btn-lime btn-block btn-lg" id="btn-pay" disabled>Encrypt + send privately</button>
+          <button class="btn btn-primary btn-block btn-lg" id="btn-pay" disabled>Encrypt + send privately</button>
           <p class="fine">Encryption takes about 10 to 30 seconds. That is the FHE key fetch and proof, normal, not stuck.</p>
           <div class="result" id="pay-result" hidden></div>
         </section>
@@ -375,7 +369,7 @@
             <button class="btn btn-ghost" id="btn-add-row" type="button">+ Add person</button>
             <span class="fine" id="payroll-count"></span>
           </div>
-          <button class="btn btn-lime btn-block btn-lg" id="btn-payroll" disabled>Encrypt + run payroll</button>
+          <button class="btn btn-primary btn-block btn-lg" id="btn-payroll" disabled>Encrypt + run payroll</button>
           <div class="result" id="payroll-result" hidden></div>
         </section>
 
@@ -410,14 +404,14 @@
           <label>Payment ID
             <input id="input-payment-id" type="number" min="0" step="1" placeholder="0" />
           </label>
-          <button class="btn btn-lime btn-block" id="btn-reveal-payslip" disabled>Reveal amount</button>
+          <button class="btn btn-primary btn-block" id="btn-reveal-payslip" disabled>Reveal amount</button>
           <div class="result" id="payslip-result" hidden></div>
         </section>
 
         <section class="card app-card" id="card-claim">
           <h2>Claim escrowed payments</h2>
           <p>Paid before you joined? Claim pulls escrowed funds to your wallet, still encrypted.</p>
-          <button class="btn btn-lime btn-block" id="btn-claim" disabled>Claim escrowed payments</button>
+          <button class="btn btn-primary btn-block" id="btn-claim" disabled>Claim escrowed payments</button>
         </section>
       </div>
 
@@ -431,7 +425,7 @@
           <label>Threshold (cUSDC)
             <input id="input-threshold" type="number" min="0" step="any" value="200" />
           </label>
-          <button class="btn btn-lime btn-block" id="btn-threshold-proof" disabled>Create threshold proof</button>
+          <button class="btn btn-primary btn-block" id="btn-threshold-proof" disabled>Create threshold proof</button>
           <button class="btn btn-outline btn-block" id="btn-proof" disabled>Share exact earnings snapshot</button>
           <button class="btn btn-outline btn-block" id="btn-reveal-earned" disabled>Reveal my lifetime earnings</button>
           <label>Threshold proof ID to reveal
@@ -452,7 +446,7 @@
               <input id="input-disclosure-payment-id" type="number" min="0" step="1" placeholder="0" />
             </label>
           </div>
-          <button class="btn btn-lime btn-block" id="btn-share-payslip" disabled>Share this payslip with auditor</button>
+          <button class="btn btn-primary btn-block" id="btn-share-payslip" disabled>Share this payslip with auditor</button>
           <div class="result" id="auditor-result" hidden></div>
         </section>
       </div>

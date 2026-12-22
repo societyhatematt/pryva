@@ -121,8 +121,8 @@ export function mountPrivy(bridge) {
       config={{
         loginMethods: ["email", "google", "wallet"],
         appearance: {
-          theme: "dark",
-          accentColor: "#b6f34a",
+          theme: "light",
+          accentColor: "#211F26",
           logo: `${window.location.origin}/pryva-mark.png`,
           landingHeader: "Log in or sign up",
           loginMessage: "Pay @anyone. Nobody sees amounts.",

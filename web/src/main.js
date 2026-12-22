@@ -59,15 +59,54 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal, .assemble").forEach((el) => io.observe(el));
 
-/* ---------- nav ---------- */
-const nav = document.getElementById("site-nav");
+/* Landing header is absolute and scrolls away, matching the approved mock. */
 
-function onScroll() {
-  const y = window.scrollY;
-  nav.classList.toggle("scrolled", y > 40);
+/* Word-by-word blur reveal in the hero */
+function splitWords(el, baseDelay = 0) {
+  if (!el || reduced) return;
+  let index = 0;
+  const walk = (node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) frag.append(document.createTextNode(" "));
+          else {
+            const span = document.createElement("span");
+            span.className = "word";
+            span.style.setProperty("--d", `${baseDelay + index++ * 55}ms`);
+            span.textContent = part;
+            frag.append(span);
+          }
+        });
+        child.replaceWith(frag);
+      } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName !== "BR") walk(child);
+    });
+  };
+  walk(el);
 }
-window.addEventListener("scroll", onScroll, { passive: true });
-onScroll();
+splitWords(document.querySelector(".hero-title"));
+splitWords(document.querySelector(".hero-sub"), 260);
+
+/* Scroll-lit statement: words fill from gray to dark, then release. */
+const statement = document.querySelector(".scroll-statement");
+const statementText = document.getElementById("scroll-statement-text");
+if (statement && statementText && !reduced) {
+  statementText.innerHTML = statementText.textContent.trim().split(/\s+/)
+    .map((word) => `<span class="s-word">${word}</span>`).join(" ");
+  const words = [...statementText.querySelectorAll(".s-word")];
+  const updateStatement = () => {
+    const rect = statement.getBoundingClientRect();
+    const travel = Math.max(1, statement.offsetHeight - window.innerHeight);
+    const progress = Math.min(1, Math.max(0, -rect.top / travel));
+    const lit = Math.round(progress * words.length);
+    words.forEach((word, i) => { word.style.opacity = i < lit ? "1" : ".32"; });
+  };
+  window.addEventListener("scroll", updateStatement, { passive: true });
+  window.addEventListener("resize", updateStatement);
+  updateStatement();
+}
 
 
 /* hex cipher scramble */
@@ -91,17 +130,6 @@ document.getElementById("hero-reveal")?.addEventListener("click", (e) => {
   e.currentTarget.textContent = shown ? "Hide" : "Reveal";
   scrambleText(heroAmount, "$250.00");
 });
-setTimeout(() => {
-  document.getElementById("gauge-fill").style.width = "100%";
-  const num = document.getElementById("gauge-num");
-  const start = performance.now();
-  const tick = (now) => {
-    const t = Math.min(1, (now - start) / 1600);
-    num.textContent = `${Math.round(t * 100)}%`;
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}, 500);
 
 /* Why Pryva before/after toggle */
 const baBtns=[...document.querySelectorAll(".ba-btn")];
@@ -115,7 +143,7 @@ function setBa(mode){
     amt=document.getElementById("ba-amount"), cap=document.getElementById("ba-caption");
   if(head) head.textContent=sealed?"Pryva payment":"Block explorer";
   if(chip) chip.textContent=sealed?"Sealed":"Public";
-  if(amt){amt.classList.remove("blurred");amt.style.color=sealed?"var(--lime)":"";scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
+  if(amt){amt.classList.remove("blurred");amt.style.color=sealed?"var(--accent)":"";scrambleText(amt,sealed?"0x8f3a…c41d":"250.00 USDC");}
   document.querySelectorAll(".ba-amt").forEach(el=>el.classList.toggle("blurred",sealed));
   if(cap) cap.textContent=sealed
     ?"Ciphertext onchain. Handles stay public, amounts stay sealed. Only the receiver reveals theirs."
@@ -125,22 +153,7 @@ baBtns.forEach(b=>b.addEventListener("click",()=>setBa(b.dataset.ba)));
 window.addEventListener("resize",()=>setBa(document.querySelector(".ba-btn.active")?.dataset.ba||"public"));
 setBa("public");
 
-/* count-ups */
-const countIo = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (!e.isIntersecting) continue;
-    countIo.unobserve(e.target);
-    const target = Number(e.target.dataset.count);
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / 1300);
-      e.target.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-}, { threshold: 0.5 });
-document.querySelectorAll("[data-count]").forEach((el) => countIo.observe(el));
+/* Stats are static in the approved redesign. */
 
 /* tabs (auto-rotate until clicked) */
 const tabs = [...document.querySelectorAll(".tab")];

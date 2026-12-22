@@ -16,14 +16,15 @@ X teaser: https://x.com/mattdreams/status/2134405696414162954
 
 ## Look
 
-![Pryva logo: lime ribbon P and Pryva wordmark](assets/pryva-logo.jpg)
+![Pryva logo: lavender ribbon P and Pryva wordmark](assets/pryva-logo.jpg)
 
 Private payments by @handle and team payroll with the amounts encrypted
 onchain. Pryva runs on BNB Smart Chain testnet with Zama Protocol FHE
 (fully homomorphic encryption) and an ERC-7984 confidential token. The
 sender types a handle and an amount; the amount is encrypted in the
-browser before it is sent. Only the receiver can reveal what they were
-paid. Employees get private payslips. Employers keep an encrypted payroll
+browser before it is sent. Only the sender, the receiver and an auditor
+they explicitly grant can reveal a payslip. Employees get private
+payslips. Employers keep an encrypted payroll
 total they can disclose to an auditor without exposing individual
 salaries.
 
@@ -31,6 +32,14 @@ This is a testnet build for the BNB Privacy Hackathon, Zama track
 (Confidential Onchain Finance). It is not audited and holds no real
 funds. Amounts and balances are encrypted; addresses, handles and timing
 stay public. Pryva does not claim anonymity.
+
+The current look is a pale lavender and mauve design with soft
+black-violet text and pill buttons. The ribbon P logo shape is unchanged
+and recolored for the new palette. The landing page uses a
+floating Products, About and Contact pill, a separate Launch app button,
+a word-by-word hero reveal, a scroll-lit statement and a user-controlled
+Public chain or With Pryva toggle. The app keeps one job per tab:
+Setup, Pay, Payroll, History and Proof.
 
 ## Try it as a judge
 
@@ -62,11 +71,15 @@ balance and the sponsored gas faucet stay on top.
 
 ## Screenshots
 
-![Pryva landing page](docs/screenshots/landing.png)
+![Pryva landing page in the lavender redesign](docs/screenshots/landing.png)
+
+![Public chain and With Pryva toggle with a sealed amount](docs/screenshots/toggle.png)
+
+![Pryva products and use case cards](docs/screenshots/products.png)
 
 ![Pryva pay page](docs/screenshots/pay-page.png)
 
-![Threshold income proof and auditor access cards](docs/screenshots/auditor-threshold.png)
+![Threshold income proof in the Pryva app](docs/screenshots/auditor-threshold.png)
 
 <img src="docs/screenshots/mobile-landing.png" alt="Pryva landing page on mobile" width="360" />
 
@@ -101,11 +114,11 @@ transactions remain in `e2e-results.json`.
 
 | Step | Result | Transaction |
 | --- | --- | --- |
-| Pay receiver 250, sealed | Receiver decrypted payslip and lifetime earnings: 250 each. An outsider decrypt was rejected. | [`0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98`](https://testnet.bscscan.com/tx/0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98) |
+| Pay receiver 250, sealed | Receiver decrypted payslip and gross inflows through Pryva: 250 each. An outsider decrypt was rejected. | [`0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98`](https://testnet.bscscan.com/tx/0x74a133dc43bb313eef324e4f3099cd3ac9b1f142502e38f8b9c150cc578a4a98) |
 | Pay unclaimed handle 75, sealed, then claim | Escrowed under the handle hash. After registering and claiming, the receiver decrypted the balance increase and the original escrowed payslip: 75. | [`0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b`](https://testnet.bscscan.com/tx/0x892cb6ee792ca4bb37dd67a5075cbc71641e9c3111f36179787fd52f8ce35d1b) |
 | Payroll: designer 300, editor 200, dev 450 | One transaction, one input proof. Each employee decrypted only their own salary. Employer decrypted run total 950. Coworker decrypt rejected. | [`0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000`](https://testnet.bscscan.com/tx/0x9785d655a1cbcfd627846662c55370ad853d84c66e6e17f0f42d7fd2db9f8000) |
 | Auditor disclosure | Auditor decrypted the one disclosed payslip, 250, and the payroll run total, 950. The same auditor could not decrypt an individual salary. | [`0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4`](https://testnet.bscscan.com/tx/0x086ef92203b81d1ac98bdcc16867c36a50e5cce50e7128270cb3b9e0d10ec3d4) |
-| Threshold proof, at least 200 | Receiver lifetime earnings were 250. Auditor decrypted the encrypted comparison result: true. Exact total hidden. | [`0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777`](https://testnet.bscscan.com/tx/0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777) |
+| Threshold proof, at least 200 | Receiver gross inflows through Pryva were 250. Auditor decrypted the encrypted comparison result: true. Exact total hidden. | [`0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777`](https://testnet.bscscan.com/tx/0xb1466dcf0db89d30d23f4a554f21594dca59e4f511b946d3d3786c8781146777) |
 | Threshold proof, at least 300 | Auditor decrypted false. An outsider decrypt of the threshold proof was rejected. | [`0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477`](https://testnet.bscscan.com/tx/0xe901444aee581af07a51dc01e4340fdb68318e442749fd9f080a112875d90477) |
 | Escrow refund guard | A payment to an unclaimed handle cannot be refunded before 30 days. The guard check passed onchain. | [`0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479`](https://testnet.bscscan.com/tx/0x6b2f344cdd9e82d03c1d60f5a60c2e50bc4a68bd1a09cc5382516ca17a16e479) |
 
@@ -225,11 +238,13 @@ an amount.
 - `grantPaymentDisclosure(id, auditor)`, reveal one payslip to one
   auditor. Nothing else leaks.
 - `proveIncomeAtLeast(threshold, auditor)`, encrypted comparison
-  `FHE.ge(lifetimeEarned, threshold)` stored as an `ebool`. Only the
+  `FHE.ge(lifetimeEarned, threshold)` stored as an `ebool`, where
+  `lifetimeEarned` is gross inflows through Pryva, not all income. Only the
   earner and the chosen auditor can decrypt it, so the auditor learns
   true or false and never the exact total. It is a snapshot.
 - `grantIncomeProof(auditor)`, optionally disclose an exact snapshot
-  of lifetime earnings to one address. Future earnings stay private.
+  of gross inflows through Pryva to one address. Future inflows stay
+  private.
 - `grantRunAudit(runId, auditor)`, an auditor sees the payroll run
   total, not individual salaries.
 
@@ -257,8 +272,8 @@ flowchart TB
 | PryvaPay contract | Handle registry, sealed payments, escrow, batch payroll, selective disclosure | `contracts/PryvaPay.sol` |
 | Confidential token | ERC-7984 cUSDCMock settlement; USDCMock wraps into it 1:1 | Zama mocks on BSC testnet |
 | FHE encryption | Browser-side input encryption and EIP-712 user decryption, `@fhevm/sdk` 0.14.10 | `web/src/fhe.js` |
-| Landing page | Explains the product; scroll motion, sealed-salary dashboard | `web/index.html`, `web/src/main.js` |
-| Pay page | Wallet connect, claim handle, mint/wrap, approve, pay, payroll, claim, reveal | `web/src/app.js` |
+| Landing page | Lavender redesign; Products, About and Contact pill, scroll-lit statement, Public chain or With Pryva toggle, sealed payroll card | `web/index.html`, `web/src/main.js` |
+| Pay page | Setup, Pay, Payroll, History and Proof tabs; wallet, faucet, claim handle, mint/wrap, approve, pay, payroll, reveal | `web/src/app.js` |
 | Config | Contract, token and RPC addresses in one file | `web/src/config.js` |
 | End-to-end proof | Full FHE loop against live v2, all checks recorded | `scripts/e2e-v2.mjs`, `e2e-results-v2.json` |
 | Unit tests and CI | ABI surface, handle validation, faucet rate limits, compile and web build | `test/pryva.test.mjs`, `.github/workflows/ci.yml` |
@@ -281,9 +296,10 @@ because of the key fetch and the relayer input-proof job.
   contributor payouts without asking for a wallet address, and without
   publishing the amount. Paying someone who has not joined yet escrows
   the funds until they claim their handle.
-- **Threshold income proof.** A receiver proves lifetime earnings are
-  at least a threshold to a landlord or lender. The comparison runs on
-  ciphertext and the verifier decrypts only true or false.
+- **Threshold income proof.** A receiver proves gross inflows through
+  Pryva are at least a threshold to a landlord or lender. The
+  comparison runs on ciphertext and the verifier decrypts only true or
+  false.
 - **Selective audit.** One payslip, one threshold result or one payroll
   total can be revealed to one auditor. Public-ledger privacy does not
   mean no records.
@@ -356,7 +372,8 @@ On the pay page, paste a wallet address (or connect first) and press
 **Claim 0.005 tBNB**. The server sends 0.005 tBNB on BSC testnet
 from the dispenser wallet
 [`0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff`](https://testnet.bscscan.com/address/0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff).
-Limits: once per address per 24 hours and once per IP per 24 hours.
+Limits: once per address per 24 hours, 20 claims per IP per 24 hours
+and 200 claims globally per 24 hours.
 Rate limits are in memory and reset on server restart, and the
 dispenser holds a small testnet-only balance, so the worst case is
 the faucet runs dry. Testnet only, tBNB has no value. When it is
@@ -375,6 +392,15 @@ Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 `vite.config.js` sets it for dev and preview, `web/server.mjs` sets
 it in production. Allow-popups keeps the Google OAuth popup working.
+
+Cache headers matter after a deploy. `index.html` is served with
+`no-store` because it names the hashed JavaScript chunks. Hashed files
+under `/assets/` are immutable for a year, unhashed public files
+revalidate, and a missing asset returns 404 instead of the HTML
+fallback. If a browser still holds a stale index and a dynamic import
+fails, `web/src/chunk-retry.js` reloads once per stage with a session
+guard. This fixed stale chunks breaking Privy email signup after the
+redesign deploy.
 
 ## Speed notes
 
@@ -458,11 +484,13 @@ web/index.html           Landing page
 web/src/main.js          Landing motion and interactions
 web/src/app.js           Pay page: wallet, pay, payroll, claim, reveal
 web/src/privy.jsx        Privy email sign up island, lazy loaded
+web/src/chunk-retry.js   One guarded reload for stale deploy chunks
 web/src/analytics.js     Umami analytics, off unless configured
 web/src/fhe.js           @fhevm/sdk encryption and decryption wrapper
 web/src/config.js        Addresses and RPC in one place
 web/src/abi.js           Contract ABIs
-assets/pryva-logo.jpg    Logo
+assets/pryva-logo.jpg    Recolored ribbon P logo lockup
+assets/pryva-mark.png    Recolored ribbon P mark
 docs/screenshots/        README screenshots
 LICENSE                  MIT
 ```

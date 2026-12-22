@@ -42,8 +42,9 @@
 #activity-log time{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
 #activity-log a{color:var(--accent);font-weight:700}
 #activity-log .err{color:var(--danger)}
-#toast{position:fixed;left:50%;bottom:1.6rem;transform:translate(-50%,140%);background:#211F26;color:var(--text);border:1px solid var(--accent);border-radius:16px;padding:.9rem 1.4rem;font-weight:700;z-index:80;transition:transform .45s cubic-bezier(.22,1,.36,1);max-width:min(92vw,560px);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:1.6rem;transform:translate(-50%,140%);opacity:0;visibility:hidden;pointer-events:none;background:#211F26;color:var(--text);border:1px solid var(--accent);border-radius:16px;padding:.9rem 1.4rem;font-weight:700;z-index:80;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s ease,visibility 0s linear .45s;max-width:min(92vw,560px);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+#toast:empty{display:none}
 #toast.error{border-color:var(--danger)}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(253,252,253,.35);border-top-color:#FDFCFD;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -448,11 +449,11 @@
  .app-nav{margin-left:0;padding:.6rem .8rem;gap:.55rem}
  .app-search{padding:.62rem .8rem}.app-search kbd{display:none}
  #btn-new-payroll{display:none}
- .app-main{margin-left:0;padding:1.2rem .9rem 6.5rem}
+ .app-main{margin-left:0;padding:1.2rem .9rem calc(7.25rem + env(safe-area-inset-bottom))}
  .app-head h1{font-size:1.75rem}.app-head p{display:block}
  .readiness-grid,.workspace-cards{grid-template-columns:1fr}
  .wallet-bar{grid-template-columns:1fr 1fr}
- #toast{bottom:5.6rem}
+ #toast{bottom:calc(5.75rem + env(safe-area-inset-bottom))}
 }
 @media(max-width:760px){
  .app-search{min-width:0;flex:1 1 auto}

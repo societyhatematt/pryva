@@ -93,7 +93,7 @@ function toast(msg, isError = false) {
   el.textContent = msg;
   el.className = isError ? "show error" : "show";
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { el.className = ""; }, 5200);
+  toast._t = setTimeout(() => { el.className = ""; setTimeout(() => { if (!el.className) el.textContent = ""; }, 500); }, 5200);
 }
 
 function logActivity(html, isError = false) {

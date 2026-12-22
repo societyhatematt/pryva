@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { normalizeHandle, validHandle } from "../web/src/validation.js";
 import { FaucetRateLimiter } from "../web/faucet-rate-limit.mjs";
 import { PRYVA_ABI } from "../web/src/abi.js";
+import { shouldOpenOnboarding } from "../web/src/onboarding.js";
 
 const artifact = JSON.parse(readFileSync("artifacts/PryvaPay.json", "utf8"));
 const abiNames = new Set(artifact.abi.map((x) => x.name).filter(Boolean));
@@ -55,4 +56,14 @@ test("faucet rate limiter reserves atomically, caps IP and global", () => {
   assert.equal(limiter.reserve("0xDEF", "1.2.3.4", 200).ok, true);
   assert.equal(limiter.reserve("0x123", "1.2.3.4", 200).reason, "ip");
   assert.equal(limiter.check("0xABC", "1.2.3.4", 1200).ok, true);
+});
+
+test("first-time onboarding opens once, returning users never", () => {
+  const fresh = { source: "privy", hasHandle: false, hasFunds: false, lowGas: true, seen: false };
+  assert.equal(shouldOpenOnboarding(fresh), true);
+  assert.equal(shouldOpenOnboarding({ ...fresh, lowGas: false }), true); // cUSDC still missing
+  assert.equal(shouldOpenOnboarding({ ...fresh, hasFunds: true, lowGas: false }), false);
+  assert.equal(shouldOpenOnboarding({ ...fresh, hasHandle: true }), false);
+  assert.equal(shouldOpenOnboarding({ ...fresh, seen: true }), false);
+  assert.equal(shouldOpenOnboarding({ ...fresh, source: "metamask" }), false);
 });

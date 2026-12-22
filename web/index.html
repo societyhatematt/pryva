@@ -264,14 +264,7 @@
     <aside class="app-rail" aria-hidden="false">
       <a class="rail-brand" href="#/" aria-label="Back to Pryva home"><img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" /><span>Pryva</span></a>
       <div class="rail-bottom">
-        <div class="rail-faucet" id="faucet-bar">
-          <div class="faucet-copy">
-            <strong><span aria-hidden="true">◍</span> Faucet</strong>
-            <span id="faucet-status">0.005 tBNB daily.</span>
-          </div>
-          <input id="input-faucet-address" type="text" placeholder="0x address" autocomplete="off" spellcheck="false" aria-label="Wallet address for faucet" />
-          <button class="btn btn-primary" id="btn-faucet">Claim 0.005 tBNB</button>
-        </div>
+        <button class="rail-faucet-btn" id="btn-faucet-open" type="button" aria-haspopup="dialog" aria-controls="faucet-backdrop"><span aria-hidden="true">◍</span><span>Faucet</span></button>
         <a href="https://github.com/societyhatematt/pryva" target="_blank" rel="noreferrer"><span aria-hidden="true">?</span>Docs</a>
         <a href="#/"><span aria-hidden="true">⌂</span>Home</a>
       </div>
@@ -531,6 +524,30 @@
           <button class="icon-btn" id="tx-sheet-copy" type="button">Copy</button>
           <a class="icon-btn" id="tx-sheet-explorer" target="_blank" rel="noreferrer">BscScan ↗</a></dd></div>
       </dl>
+    </div>
+  </div>
+
+
+  <div class="faucet-backdrop" id="faucet-backdrop" hidden>
+    <div class="faucet-modal" id="faucet-bar" role="dialog" aria-modal="true" aria-labelledby="faucet-title">
+      <button class="sheet-close" id="btn-faucet-close" type="button" aria-label="Close faucet">×</button>
+      <div class="faucet-copy">
+        <strong id="faucet-title"><span aria-hidden="true">◍</span> Faucet</strong>
+        <span id="faucet-subtitle" hidden>Two quick steps, then claim your name.</span>
+      </div>
+      <div class="onboard-step" id="onboard-step-gas">
+        <p class="onboard-step-head"><span>1</span> Claim gas</p>
+        <span id="faucet-status">0.005 tBNB daily.</span>
+        <input id="input-faucet-address" type="text" placeholder="0x address" autocomplete="off" spellcheck="false" aria-label="Wallet address for faucet" />
+        <button class="btn btn-primary btn-block" id="btn-faucet">Claim 0.005 tBNB</button>
+      </div>
+      <div class="onboard-step" id="onboard-step-fund" hidden>
+        <p class="onboard-step-head"><span>2</span> Get test cUSDC</p>
+        <span id="onboard-fund-status">Mint test USDC and wrap it into confidential cUSDC.</span>
+        <input id="input-onboard-fund-amount" type="number" min="1" step="any" value="2000" aria-label="Amount of test USDC to mint and wrap" />
+        <button class="btn btn-primary btn-block" id="btn-onboard-fund">Mint + wrap cUSDC</button>
+      </div>
+      <button class="btn btn-ghost btn-block" id="btn-onboard-continue" hidden>Skip for now, claim my name</button>
     </div>
   </div>
 

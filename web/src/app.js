@@ -8,6 +8,7 @@ import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache, pre
 import { normalizeHandle, validHandle } from "./validation.js";
 import { track, trackPageview } from "./analytics.js";
 import { clearChunkReloadGuard, reloadOnceForChunk } from "./chunk-retry.js";
+import { shouldOpenOnboarding } from "./onboarding.js";
 
 const $ = (id) => document.getElementById(id);
 // Fast reads: fallback across public endpoints, first answer wins.
@@ -569,7 +570,19 @@ async function connectWithProvider(eip1193, { source = "metamask", address = nul
   prewarmFhe(readProvider);
   refreshFeeData();
   setTimeout(() => backfillHistory(account), 800);
-  if (autoFaucet) await maybeAutoClaimFaucet();
+  if (autoFaucet) {
+    const seenKey = `pryva-onboarding:${account.toLowerCase()}`;
+    const seen = Boolean(localStorage.getItem(seenKey));
+    if (shouldOpenOnboarding({ source, hasHandle: setupState?.hasHandle, hasFunds: setupState?.hasFunds, lowGas: setupState?.lowGas, seen })) {
+      // First-time signup: open the gas + cUSDC steps instantly, before
+      // claim handle. Manual claim in the modal is the claim, so the
+      // silent auto-claim is suppressed here to avoid a double claim.
+      selectTab("setup", { updateHash: false });
+      openFaucet({ onboarding: true, lowGas: setupState?.lowGas, hasFunds: setupState?.hasFunds });
+    } else {
+      await maybeAutoClaimFaucet();
+    }
+  }
 }
 
 async function connect() {
@@ -672,7 +685,7 @@ async function refreshWallet() {
     if (Number(ethers.formatEther(tbnb)) < 0.001) {
       logActivity("Low tBNB, claim free test gas from the Faucet.", true);
     }
-    return { complete: lastSetupComplete, hasHandle, hasFunds, isOp };
+    return { complete: lastSetupComplete, hasHandle, hasFunds, isOp, lowGas: Number(ethers.formatEther(tbnb)) < 0.001 };
   } catch (e) {
     console.warn("refreshWallet", e);
     return { complete: false };
@@ -748,8 +761,8 @@ async function claimPending() {
   toast("Escrowed payments claimed, reveal your balance");
 }
 
-async function fund() {
-  const amount = parseAmt($("input-fund-amount").value);
+async function fund(amountInputId = "input-fund-amount") {
+  const amount = parseAmt($(amountInputId).value);
   if (amount <= 0n) throw new Error("Enter an amount above zero.");
   const { usdc, cusdc } = contracts();
   // Balance, nonce and fees in parallel from the fast read RPC, then
@@ -794,6 +807,7 @@ async function fund() {
   await refreshWallet();
   maybeAdvanceFromSetup();
   setTxStatus("Confidential balance funded ✓");
+  if (onboardingOpen) markOnboardFundDone();
 }
 
 async function approveOperator() {
@@ -1116,7 +1130,8 @@ async function refundEscrow() {
 async function refreshFaucetStatus() {
   try {
     const info = await (await fetch("/api/faucet")).json();
-    if (info.enabled) {
+    if (info.enabled && !$("faucet-bar").classList.contains("claimed")
+        && !$("onboard-step-gas").classList.contains("done")) {
       $("faucet-status").textContent =
         `0.005 tBNB daily. ${info.availableClaims} left.`;
     }
@@ -1137,6 +1152,9 @@ async function claimFaucet(addressOverride = null, { auto = false } = {}) {
   $("faucet-status").innerHTML =
     `Sent 0.005 tBNB to ${short(data.address)}.${safeExplorer ? ` <a href="${safeExplorer}" target="_blank" rel="noreferrer">View tx</a>` : ""}`;
   $("faucet-bar").classList.add("claimed");
+  $("btn-faucet-open")?.classList.add("claimed");
+  try { sessionStorage.setItem(`pryva-autofaucet:${data.address.toLowerCase()}`, "1"); } catch {}
+  if (onboardingOpen) markOnboardGasDone();
   const faucetHash = (data.explorerUrl || "").match(/0x[0-9a-fA-F]{64}/)?.[0] || null;
   addHistoryFor(data.address, {
     id: faucetHash || `faucet-${Date.now()}`, hash: faucetHash, ts: Date.now(),
@@ -1337,15 +1355,73 @@ function initShell() {
 /* ---------------- init ---------------- */
 
 function placeFaucet() {
-  const faucet = $("faucet-bar");
+  // Single Faucet button: pinned at the bottom of the side rail above
+  // Docs/Home on desktop (rail-bottom is margin-top:auto, far below the
+  // Proof nav item), in-flow above the panels on mobile.
+  const btn = $("btn-faucet-open");
   const mobileSlot = $("mobile-faucet-slot");
   const railBottom = document.querySelector(".rail-bottom");
-  if (!faucet || !mobileSlot || !railBottom) return;
+  if (!btn || !mobileSlot || !railBottom) return;
   if (window.matchMedia("(max-width: 760px)").matches) {
-    if (faucet.parentElement !== mobileSlot) mobileSlot.append(faucet);
-  } else if (faucet.parentElement !== railBottom) {
-    railBottom.prepend(faucet);
+    if (btn.parentElement !== mobileSlot) mobileSlot.append(btn);
+  } else if (btn.parentElement !== railBottom) {
+    railBottom.prepend(btn);
   }
+}
+
+let faucetReturnFocus = null;
+let onboardingOpen = false;
+function markOnboardGasDone() {
+  $("onboard-step-gas").classList.add("done");
+  $("btn-onboard-fund").disabled = false;
+  updateOnboardContinue();
+}
+function markOnboardFundDone() {
+  $("onboard-step-fund").classList.add("done");
+  $("onboard-fund-status").textContent = "cUSDC ready. Your balance is sealed.";
+  $("btn-onboard-fund").disabled = true;
+  updateOnboardContinue();
+}
+function updateOnboardContinue() {
+  const gasDone = $("onboard-step-gas").classList.contains("done");
+  const fundDone = $("onboard-step-fund").classList.contains("done");
+  $("btn-onboard-continue").textContent = gasDone && fundDone
+    ? "Continue, claim my name" : "Skip for now, claim my name";
+}
+function openFaucet({ onboarding = false, lowGas = true, hasFunds = false } = {}) {
+  onboardingOpen = onboarding;
+  faucetReturnFocus = document.activeElement;
+  $("faucet-backdrop").hidden = false;
+  $("faucet-title").innerHTML = onboarding
+    ? '<span aria-hidden="true">◍</span> Welcome to Pryva'
+    : '<span aria-hidden="true">◍</span> Faucet';
+  $("faucet-subtitle").hidden = !onboarding;
+  $("onboard-step-fund").hidden = !onboarding;
+  $("btn-onboard-continue").hidden = !onboarding;
+  if (onboarding) {
+    $("onboard-step-gas").classList.toggle("done", !lowGas);
+    if (!lowGas) $("faucet-status").textContent = "Gas ready. You already hold tBNB.";
+    $("btn-onboard-fund").disabled = lowGas && !$("faucet-bar").classList.contains("claimed");
+    if (hasFunds) markOnboardFundDone(); else updateOnboardContinue();
+  }
+  refreshFaucetStatus();
+  const input = $("input-faucet-address");
+  if (account && !input.value) input.value = account;
+  const first = onboarding && !lowGas ? $("btn-onboard-fund") : input;
+  (first.offsetParent && !first.disabled ? first : $("btn-faucet-close")).focus();
+}
+function closeFaucet() {
+  const wasOnboarding = onboardingOpen;
+  onboardingOpen = false;
+  $("faucet-backdrop").hidden = true;
+  if (wasOnboarding && account) {
+    // Claim or skip: never auto-open again for this address.
+    try { localStorage.setItem(`pryva-onboarding:${account.toLowerCase()}`, "done"); } catch {}
+    selectTab("setup", { updateHash: false });
+    $("input-handle")?.focus();
+    return;
+  }
+  faucetReturnFocus?.focus?.();
 }
 
 export function initApp() {
@@ -1410,6 +1486,14 @@ export function initApp() {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleWalletMenu(false); });
   $("btn-faucet").addEventListener("click", (e) => run(e.currentTarget, "Claiming tBNB", claimFaucet));
+  $("btn-faucet-open").addEventListener("click", () => openFaucet());
+  $("btn-faucet-close").addEventListener("click", closeFaucet);
+  $("btn-onboard-continue").addEventListener("click", closeFaucet);
+  $("btn-onboard-fund").addEventListener("click", (e) => run(e.currentTarget, "Minting + wrapping", () => fund("input-onboard-fund-amount")));
+  $("faucet-backdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeFaucet(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("faucet-backdrop").hidden) closeFaucet();
+  });
   refreshFaucetStatus();
   $("btn-register").addEventListener("click", (e) => run(e.currentTarget, "Claiming handle", registerHandle));
   $("btn-claim").addEventListener("click", (e) => run(e.currentTarget, "Claiming escrow", claimPending));

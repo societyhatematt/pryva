@@ -69,7 +69,8 @@ The app uses a Markets-style shell: a left icon rail for **Setup**,
 **Pay**, **Payroll**, **History** and **Proof**, a Ctrl K search topbar,
 and a bottom tab bar on mobile. Pay opens with a sealed-balance readiness
 card beside the real pay form. Wallet, confidential balance and the
-sponsored gas faucet sits in the side rail above Docs.
+sponsored gas faucet is a Faucet button pinned at the bottom of the
+side rail above Docs, opening the claim panel.
 
 ## Screenshots
 
@@ -362,7 +363,8 @@ this repo.
 
 We sponsor gas for testers and judges. You do not need to visit an
 external faucet or hold any tBNB before trying Pryva. The in-app
-faucet in the app side rail sends testnet gas straight to your wallet, funded from
+faucet button at the bottom of the app side rail opens a claim panel
+that sends testnet gas straight to your wallet, funded from
 our own claimed tBNB. One claim covers roughly 50 Pryva transactions,
 enough to claim a handle, mint and wrap test USDC, pay, run payroll,
 and reveal payslips.
@@ -370,7 +372,11 @@ and reveal payslips.
 ## In-app tBNB faucet
 
 Judges and testers with empty wallets can claim gas inside the app.
-In the app side rail above Docs, paste a wallet address (or connect first) and press
+First-time email signups open this panel automatically as a signup step
+(claim gas, then mint and wrap test cUSDC) before claiming a handle;
+returning users are not interrupted. Otherwise press the **Faucet**
+button pinned at the bottom of the app side rail
+above Docs, paste a wallet address (or connect first) and press
 **Claim 0.005 tBNB**. The server sends 0.005 tBNB on BSC testnet
 from the dispenser wallet
 [`0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff`](https://testnet.bscscan.com/address/0x59AB82282cc8F6af4CB9dD597a04c33Aa718Dcff).

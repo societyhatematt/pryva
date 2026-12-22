@@ -3,7 +3,7 @@
 [![CI](https://github.com/societyhatematt/pryva/actions/workflows/ci.yml/badge.svg)](https://github.com/societyhatematt/pryva/actions/workflows/ci.yml)
 
 
-**Pay @anyone. Nobody sees amounts.**
+**Pay @anyone. Nobody else sees amounts.**
 
 Live: https://pryva-production.up.railway.app
 
@@ -169,7 +169,7 @@ From a checkout:
    Read-only, no spend.
 
 4. `cd web && npm install --legacy-peer-deps && npm run dev`, then open
-   the printed URL. Confirm the hero reads **Pay @anyone. Nobody sees
+   the printed URL. Confirm the hero reads **Pay @anyone. Nobody else sees
    amounts.** and that the landing page explains the product, how it
    works, teams, income proof, security and pricing. No wallet needed,
    no spend.

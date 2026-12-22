@@ -125,7 +125,7 @@ export function mountPrivy(bridge) {
           accentColor: "#211F26",
           logo: `${window.location.origin}/pryva-mark.png`,
           landingHeader: "Log in or sign up",
-          loginMessage: "Pay @anyone. Nobody sees amounts.",
+          loginMessage: "Pay @anyone. Nobody else sees amounts.",
           showWalletLoginFirst: false,
           walletChainType: "ethereum-only",
         },

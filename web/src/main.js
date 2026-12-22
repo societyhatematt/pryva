@@ -180,7 +180,7 @@ tabs.forEach((t, i) => t.addEventListener("click", () => showTab(i)));
 const proofHeadline = document.getElementById("proof-headline");
 const proofBig = document.getElementById("proof-bar-big");
 function setThreshold(v) {
-  proofHeadline.textContent = `Earned over $${Number(v).toLocaleString()}`;
+  proofHeadline.textContent = `Received over $${Number(v).toLocaleString()} through Pryva`;
   proofBig.style.width = `${Math.min(96, 30 + Number(v) / 40)}%`;
 }
 document.querySelectorAll(".threshold").forEach((b) => b.addEventListener("click", () => {

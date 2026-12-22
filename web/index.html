@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pryva: Pay @anyone. Nobody sees amounts.</title>
+  <title>Pryva: Pay @anyone. Nobody else sees amounts.</title>
   <meta name="description" content="Private payments by @handle and team payroll with amounts encrypted onchain. Built on Zama FHE, live on BSC testnet." />
   <link rel="icon" type="image/png" href="pryva-mark.png" />
 </head>
@@ -32,7 +32,7 @@
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero-copy">
           <p class="pill reveal"><span class="dot"></span> Private payroll · live on BSC testnet</p>
-          <h1 class="reveal">Pay <span class="accent-word">@anyone</span>.<br />Nobody sees<br /><span class="accent-word">amounts.</span></h1>
+          <h1 class="reveal">Pay <span class="accent-word">@anyone</span>.<br />Nobody else sees<br /><span class="accent-word">amounts.</span></h1>
           <p class="sub hero-sub">Private payments and team payroll by handle, with amounts encrypted onchain.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="#/pay">Start paying privately</a>
@@ -47,13 +47,13 @@
             </div>
             <div class="dash-grid">
               <div class="dash-card dash-pay">
-                <div class="pay-row"><span class="avatar">M</span><div><strong>Pay @mattdreams</strong><small>Private transfer</small></div><span class="chip">Encrypted</span></div>
+                <div class="pay-row"><span class="avatar">M</span><div><strong>Pay @mattdreams</strong><small>Private transfer</small></div><span class="chip">Encrypted</span></div><p class="fine">Try it, no sign-in needed</p>
                 <label class="field-label">Amount</label>
                 <div class="amount-box"><span id="hero-amount" class="blurred">$250.00</span>
                   <button type="button" class="icon-btn" id="hero-reveal" aria-label="Reveal amount as receiver">Reveal</button>
                 </div>
                 <p class="note">For the launch, thanks!</p>
-                <p class="fine">Only @mattdreams can reveal this amount. Amounts encrypted with Zama FHE.</p>
+                <p class="fine">Only sender &amp; receiver can reveal this amount. Amounts encrypted with Zama FHE.</p>
               </div>
               <div class="dash-card">
                 <div class="dash-card-head"><span>Pay run</span><strong>Sealed by default</strong></div>
@@ -198,9 +198,9 @@
         </div>
         <div class="proof-card reveal">
           <small>Threshold income proof · @mattdreams</small>
-          <strong id="proof-headline">Earned over $1,000</strong>
+          <strong id="proof-headline">Received over $1,000 through Pryva</strong>
           <div class="proof-bar big"><div id="proof-bar-big"></div></div>
-          <p>The verifier you choose sees only whether the threshold is met. Your exact earnings and balance stay hidden, and sender addresses stay public.</p>
+          <p>The verifier you choose sees only whether the threshold is met. Your exact total received and balance stay hidden, and sender addresses stay public.</p>
           <a class="btn btn-dark" href="#/pay">Create your proof</a>
         </div>
       </section>
@@ -247,7 +247,7 @@
       </section>
 
       <section class="final-cta" id="contact">
-        <h2 class="reveal">Pay @anyone.<br />Nobody sees amounts.</h2>
+        <h2 class="reveal">Pay @anyone.<br />Nobody else sees amounts.</h2>
         <a class="btn btn-primary btn-lg reveal" href="#/pay">Start paying privately →</a>
       </section>
     </main>
@@ -336,6 +336,7 @@
           </label>
           <p class="field-note" id="handle-status"></p>
           <button class="btn btn-primary btn-block" id="btn-register" disabled>Claim handle</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <label>Escrow payment ID to refund
             <input id="input-refund-id" type="number" min="0" step="1" placeholder="0" />
           </label>
@@ -350,6 +351,7 @@
             <input id="input-fund-amount" type="number" min="1" step="any" value="2000" />
           </label>
           <button class="btn btn-primary btn-block" id="btn-fund" disabled>Mint + wrap</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <button class="btn btn-outline btn-block" id="btn-operator" disabled>Approve Pryva to pull cUSDC</button>
           <p class="fine" id="operator-status">Approval lets Pryva move your confidential funds when you pay. It never reveals amounts.</p>
         </section>
@@ -397,6 +399,7 @@
           </label>
           <p class="field-note" id="pay-target-status"></p>
           <button class="btn btn-primary btn-block btn-lg" id="btn-pay" disabled>Encrypt + send privately</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <p class="fine">Encryption takes about 10 to 30 seconds. That is the FHE key fetch and proof, normal, not stuck.</p>
           <div class="result" id="pay-result" hidden></div>
         </section>
@@ -412,12 +415,13 @@
             <span class="fine" id="payroll-count"></span>
           </div>
           <button class="btn btn-primary btn-block btn-lg" id="btn-payroll" disabled>Encrypt + run payroll</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <div class="result" id="payroll-result" hidden></div>
         </section>
 
         <section class="card app-card" id="card-run-total">
           <h2>Payroll run total</h2>
-          <p>Reveal the total of a run, or share it with an auditor. Individual salaries stay sealed either way.</p>
+          <p>Reveal the total of a run, or share it with an auditor. Individual salaries stay sealed either way. Grants are permanent, cannot be revoked.</p>
           <label>Payroll run ID
             <input id="input-run-id" type="number" min="1" step="1" placeholder="1" />
           </label>
@@ -460,7 +464,7 @@
       <div class="app-panel" id="panel-proof" role="tabpanel" aria-labelledby="tab-btn-proof" data-app-panel="proof" hidden>
         <section class="card app-card" id="card-proof">
           <h2>Threshold income proof</h2>
-          <p>Prove gross inflows through Pryva passed a threshold. The verifier decrypts only true or false, never your exact total. You can also share an exact snapshot if you choose.</p>
+          <p>Prove gross inflows through Pryva passed a threshold. The verifier decrypts only true or false, never your exact total. You can also share an exact snapshot if you choose. Grants are permanent, cannot be revoked.</p>
           <label>Auditor / landlord address
             <input id="input-auditor" type="text" placeholder="0x…" autocomplete="off" />
           </label>
@@ -468,8 +472,9 @@
             <input id="input-threshold" type="number" min="0" step="any" value="200" />
           </label>
           <button class="btn btn-primary btn-block" id="btn-threshold-proof" disabled>Create threshold proof</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <button class="btn btn-outline btn-block" id="btn-proof" disabled>Share exact earnings snapshot</button>
-          <button class="btn btn-outline btn-block" id="btn-reveal-earned" disabled>Reveal my lifetime earnings</button>
+          <button class="btn btn-outline btn-block" id="btn-reveal-earned" disabled>Reveal total received through Pryva</button>
           <label>Threshold proof ID to reveal
             <input id="input-proof-id" type="number" min="0" step="1" placeholder="0" />
           </label>
@@ -479,7 +484,7 @@
 
         <section class="card app-card" id="card-auditor">
           <h2>Auditor access</h2>
-          <p>Share exactly one payslip with one auditor. The grant opens only that payment, nothing else.</p>
+          <p>Share exactly one payslip with one auditor. The grant opens only that payment, nothing else. Permanent, cannot be revoked.</p>
           <div class="form-row">
             <label>Auditor address
               <input id="input-disclosure-auditor" type="text" placeholder="0x…" autocomplete="off" />
@@ -489,6 +494,7 @@
             </label>
           </div>
           <button class="btn btn-primary btn-block" id="btn-share-payslip" disabled>Share this payslip with auditor</button>
+          <p class="fine signin-hint">Sign in above to enable</p>
           <div class="result" id="auditor-result" hidden></div>
         </section>
       </div>

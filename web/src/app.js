@@ -501,6 +501,7 @@ function refreshButtons() {
     "btn-reveal-threshold", "btn-share-payslip", "btn-share-run", "btn-refund"]) {
     $(id).disabled = !on || busy;
   }
+  document.querySelectorAll(".signin-hint").forEach((el) => { el.hidden = on; });
   if (walletHasHandle) $("btn-register").disabled = true;
   $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
   document.getElementById("view-pay")?.classList.toggle("logged-out", !on);
@@ -1029,7 +1030,7 @@ async function grantProof() {
   await sendTx(`Grant income proof to ${short(auditor)}`, (ov) => pryva.grantIncomeProof(auditor, ov), { kind: "proof", title: "Shared income proof", to: auditor, gas: GAS.incomeProof, optimistic: true });
   const box = $("proof-result");
   box.hidden = false;
-  box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your lifetime earnings, nothing else, and not future earnings.`;
+  box.innerHTML = `<strong>Income proof granted</strong> to ${short(auditor)}. They can decrypt this snapshot of your total received through Pryva, nothing else, and not future earnings.`;
   track("proof_created");
   toast("Income proof granted");
 }
@@ -1079,7 +1080,7 @@ async function createThresholdProof() {
   if (threshold < 0n) throw new Error("Enter a threshold of zero or more.");
   const { pryva } = contracts();
   const receipt = await sendTx(
-    `Prove earnings of at least ${fmt(threshold)} to ${short(auditor)}`,
+    `Prove received at least ${fmt(threshold)} to ${short(auditor)}`,
     (ov) => pryva.proveIncomeAtLeast(threshold, auditor, ov),
     { kind: "proof", title: `Income proof · at least ${fmt(threshold)}`, to: auditor, gas: GAS.threshold, optimistic: true },
   );
@@ -1095,7 +1096,7 @@ async function createThresholdProof() {
   const box = $("proof-result");
   box.hidden = false;
   box.innerHTML = `<strong>Threshold proof ${proofId} created.</strong><br>
-    ${short(auditor)} can reveal only whether you earned at least ${fmt(threshold)} ${CONFIG.tokenSymbol}. Your exact total stays hidden.
+    ${short(auditor)} can reveal only whether you received at least ${fmt(threshold)} ${CONFIG.tokenSymbol}. Your exact total stays hidden.
     <a href="${txUrl(receipt.hash)}" target="_blank" rel="noreferrer">View tx</a>`;
   track("proof_created");
   toast("Threshold proof created");
@@ -1111,7 +1112,7 @@ async function revealThresholdProof() {
   const result = await decryptBoolHandle(readProvider, signer, CONFIG.pryvaPay, handle);
   const box = $("proof-result");
   box.hidden = false;
-  box.innerHTML = `Threshold proof ${id}: earned at least ${fmt(meta.threshold)} ${CONFIG.tokenSymbol}<br>
+  box.innerHTML = `Threshold proof ${id}: received at least ${fmt(meta.threshold)} ${CONFIG.tokenSymbol}<br>
     <span class="big-amount">${result ? "True" : "False"}</span><br>
     <span class="fine">Earner ${short(meta.earner)}. Exact earnings were not revealed.</span>`;
 }
@@ -1183,7 +1184,7 @@ function tabFromHash() {
 
 function selectTab(name, { focus = false, updateHash = true, user = false } = {}) {
   if (!APP_TABS.includes(name)) name = "setup";
-  if (user) userPickedTab = true;
+  if (user) { userPickedTab = true; window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
   currentTab = name;
   trackPageview(`/pay?tab=${name}`);
   if (name === "history" && account) { backfillDone.delete(account.toLowerCase()); backfillHistory(account); }

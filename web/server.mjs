@@ -38,8 +38,18 @@ const mime = {
 };
 
 function sendJson(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" });
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" });
   res.end(JSON.stringify(body));
+}
+
+// index.html must never be cached: it names the hashed chunks, and a stale
+// copy after a deploy requests chunks that no longer exist, which broke
+// Privy email signup loading. Hashed /assets files are immutable. Unhashed
+// public files (logo) revalidate so a same-name replacement shows up.
+function cacheControl(pathname) {
+  if (pathname.startsWith("/assets/")) return "public, max-age=31536000, immutable";
+  if (pathname.endsWith(".html") || pathname === "/") return "no-store";
+  return "no-cache, must-revalidate";
 }
 
 function clientIp(req) {
@@ -153,13 +163,21 @@ const server = createServer(async (req, res) => {
   };
   try {
     const body = await readFile(file);
-    res.writeHead(200, { ...headers, "content-type": mime[extname(file)] || "application/octet-stream" });
+    res.writeHead(200, { ...headers, "cache-control": cacheControl(url.pathname), "content-type": mime[extname(file)] || "application/octet-stream" });
     res.end(body);
   } catch {
-    // SPA fallback.
+    // Missing hashed assets must 404, never fall back to index.html: serving
+    // HTML for a stale .js chunk request fails the dynamic import with a
+    // MIME error and hides the real stale-cache problem.
+    if (url.pathname.startsWith("/assets/") || extname(url.pathname)) {
+      res.writeHead(404, { ...headers, "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" });
+      res.end("Not found.");
+      return;
+    }
+    // SPA fallback for extensionless routes.
     try {
       const body = await readFile(join(root, "index.html"));
-      res.writeHead(200, { ...headers, "content-type": mime[".html"] });
+      res.writeHead(200, { ...headers, "cache-control": "no-store", "content-type": mime[".html"] });
       res.end(body);
     } catch {
       res.writeHead(404, headers);

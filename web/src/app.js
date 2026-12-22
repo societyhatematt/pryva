@@ -7,6 +7,7 @@ import { PRYVA_ABI, USDC_ABI, C_USDC_ABI } from "./abi.js";
 import { encryptAmounts, decryptHandle, decryptBoolHandle, clearPermitCache, prewarmFhe } from "./fhe.js";
 import { normalizeHandle, validHandle } from "./validation.js";
 import { track, trackPageview } from "./analytics.js";
+import { clearChunkReloadGuard, reloadOnceForChunk } from "./chunk-retry.js";
 
 const $ = (id) => document.getElementById(id);
 // Fast reads: fallback across public endpoints, first answer wins.
@@ -1252,15 +1253,20 @@ export function initApp() {
       "<strong>Sign up with email.</strong> Pryva creates your wallet and sponsors your test gas. " +
       "Everything below is test tokens, no real funds. Prefer your own wallet?";
     import("./privy.jsx")
-      .then((m) => m.mountPrivy({
-        connectWithProvider,
-        register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); },
-        isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
-        log: (msg, isError) => logActivity(msg, isError),
-      }))
+      .then((m) => {
+        clearChunkReloadGuard("privy");
+        m.mountPrivy({
+          connectWithProvider,
+          register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); },
+          isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
+          log: (msg, isError) => logActivity(msg, isError),
+        });
+      })
       .catch((e) => {
+        // Stale cached index after a deploy: reload once for fresh chunks.
+        if (reloadOnceForChunk(e, "privy")) return;
         console.error("Privy failed to load", e);
-        logActivity("Email sign up failed to load. Use MetaMask below.", true);
+        logActivity("Email sign up failed to load. Refresh the page, or use MetaMask below.", true);
       });
   }
   $("menu-copy").addEventListener("click", async () => {

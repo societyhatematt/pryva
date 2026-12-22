@@ -3,6 +3,15 @@ import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import "./app.css";
 import { initAnalytics, track, trackPageview } from "./analytics.js";
+import { clearChunkReloadGuard, reloadOnceForChunk } from "./chunk-retry.js";
+
+// Vite fires this when a lazy chunk preload fails, typically a stale
+// cached index.html after a deploy. Reload once to pick up fresh chunks.
+window.addEventListener("vite:preloadError", (event) => {
+  if (reloadOnceForChunk(event.payload || new Error("Failed to fetch dynamically imported module"))) {
+    event.preventDefault();
+  }
+});
 
 initAnalytics();
 // Landing calls to action into the app.
@@ -37,7 +46,8 @@ function route() {
     if (!appStarted) {
       appStarted = true;
       // App + ethers chunk loads only on the pay page, landing stays light.
-      import("./app.js").then((m) => m.initApp()).catch((e) => {
+      import("./app.js").then((m) => { clearChunkReloadGuard(); m.initApp(); }).catch((e) => {
+        if (reloadOnceForChunk(e)) return;
         console.error("app load", e);
         appStarted = false;
         const st = document.getElementById("tx-status");

@@ -37,6 +37,7 @@ let connectionSource = null; // "privy" | "metamask"
 let privyLogin = null;
 let privyLogout = null;
 let privyAuthenticated = false;
+let privyReady = false;
 let walletHasHandle = false;
 const privyConfigured = Boolean(CONFIG.privyAppId);
 
@@ -158,6 +159,12 @@ function deepQueryAll(selector, root = document, out = [], seen = new Set()) {
   return out;
 }
 function findPrivyDialog() {
+  // Cheap path first: Privy portal is in the main document. The deep
+  // shadow/iframe walk on every mutation froze the tab while the
+  // modal animated (style/class mutations fire continuously).
+  const direct = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"]')]
+    .find((el) => isVisibleEl(el) && !isOurEl(el));
+  if (direct) return direct;
   return deepQueryAll('[role="dialog"], [aria-modal="true"]')
     .find((el) => isVisibleEl(el) && !isOurEl(el)) || null;
 }
@@ -191,7 +198,15 @@ function watchPrivyModal() {
       privyOpeningUntil = Math.min(privyOpeningUntil, Date.now() + 350);
     }
   };
-  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+  // Coalesce bursts and ignore attribute churn: modal animations
+  // mutate style/class every frame and sync() walks the document.
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => { queued = false; sync(); }, 250);
+  };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
 }
 function shieldTrailingClicks(ms = 900) {
   const swallow = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
@@ -213,15 +228,14 @@ function openPrivyLogin() {
   shieldTrailingClicks();
   track("signup_open");
   if (privyAuthenticated) {
-    // Stale Privy session with no connected wallet: login() is a
-    // no-op while authenticated, so reset then reopen the modal.
-    toast("Resetting sign in…");
-    Promise.resolve(privyLogout?.()).catch(() => {}).then(() => setTimeout(() => {
-      privyOpeningUntil = Date.now() + 4000;
-      shieldTrailingClicks();
-      privyLogin();
-    }, 350));
-  } else privyLogin();
+    // Session restored but wallet still connecting. Never logout here:
+    // that destroyed valid sessions on fresh tabs and forced a new
+    // email code. The bridge auto-connects the embedded wallet.
+    privyOpeningUntil = 0;
+    toast(privyReady ? "Restoring your session, one second…" : "Loading sign in, one second…");
+    return true;
+  }
+  privyLogin();
   return true;
 }
 function maybeOpenSigninIntent() {
@@ -230,7 +244,7 @@ function maybeOpenSigninIntent() {
   if (!intent || account) return;
   if (!privyLogin) return; // register callback retries when Privy loads
   try { sessionStorage.removeItem("pryva-open-signin"); } catch {}
-  if (!privyAuthenticated) openPrivyLogin();
+  if (!privyAuthenticated) openPrivyLogin(); // authenticated: bridge restores wallet, no modal
 }
 function closePrivyModal() {
   const dialog = findPrivyDialog();
@@ -1365,10 +1379,15 @@ function updateFaucetValidation() {
   btn.disabled = !valid || busy;
   if (note) {
     note.hidden = valid;
-    note.textContent = !value
+    // Clear stale error text and the description link when valid, so
+    // assistive tech never reads an invalid message for a good address.
+    note.textContent = valid ? "" : (!value
       ? "Paste a wallet address to claim."
-      : "That address does not look valid. Paste a full 0x wallet address.";
+      : "That address does not look valid. Paste a full 0x wallet address.");
   }
+  input.setAttribute("aria-invalid", String(Boolean(value) && !valid));
+  if (valid) input.removeAttribute("aria-describedby");
+  else input.setAttribute("aria-describedby", "faucet-validation");
   input.classList.toggle("invalid", Boolean(value) && !valid);
 }
 
@@ -1648,10 +1667,15 @@ function initShell() {
     else if (event.key === "Enter") { event.preventDefault(); choose(visible[activeIndex]); }
   });
 
-  const observer = new MutationObserver(syncShellSummary);
+  let shellQueued = false;
+  const observer = new MutationObserver(() => {
+    if (shellQueued) return;
+    shellQueued = true;
+    requestAnimationFrame(() => { shellQueued = false; syncShellSummary(); });
+  });
   ["wallet-balance", "wallet-handle", "wallet-tbnb", "steps", "history-list"].forEach((id) => {
     const el = $(id);
-    if (el) observer.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    if (el) observer.observe(el, { childList: true, subtree: true, characterData: true });
   });
   syncShellSummary();
 }
@@ -1689,8 +1713,13 @@ function markOnboardFundDone() {
 function updateOnboardContinue() {
   const gasDone = $("onboard-step-gas").classList.contains("done");
   const fundDone = $("onboard-step-fund").classList.contains("done");
-  $("btn-onboard-continue").textContent = gasDone && fundDone
-    ? "Continue, claim my name" : "Skip for now, claim my name";
+  const btn = $("btn-onboard-continue");
+  // Handle claim needs gas, so skipping the faucet dead-ends a fresh
+  // wallet. Continue unlocks only once gas is in the wallet.
+  btn.disabled = !gasDone;
+  btn.textContent = !gasDone
+    ? "Claim gas first, then your name"
+    : fundDone ? "Continue, claim my name" : "Skip cUSDC for now, claim my name";
 }
 function openFaucet({ onboarding = false, lowGas = true, hasFunds = false } = {}) {
   onboardingOpen = onboarding;
@@ -1716,7 +1745,7 @@ function openFaucet({ onboarding = false, lowGas = true, hasFunds = false } = {}
     $("onboard-step-gas").classList.toggle("done", !lowGas);
     if (!lowGas) $("faucet-status").textContent = "Gas ready. You already hold tBNB.";
     $("btn-onboard-fund").disabled = lowGas && !$("faucet-bar").classList.contains("claimed");
-    if (hasFunds) markOnboardFundDone(); else updateOnboardContinue();
+    if (hasFunds) markOnboardFundDone(); updateOnboardContinue();
   }
   refreshFaucetStatus();
   const input = $("input-faucet-address");
@@ -1771,7 +1800,7 @@ export function initApp() {
         clearChunkReloadGuard("privy");
         m.mountPrivy({
           connectWithProvider,
-          register: ({ login, logout, authenticated }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); refreshButtons(); maybeOpenSigninIntent(); },
+          register: ({ login, logout, authenticated, ready }) => { privyLogin = login; privyLogout = logout; privyAuthenticated = Boolean(authenticated); privyReady = Boolean(ready); refreshButtons(); maybeOpenSigninIntent(); },
           isConnectedTo: (addr) => Boolean(account && addr && account.toLowerCase() === addr.toLowerCase()),
           log: (msg, isError) => logActivity(msg, isError),
         });

@@ -3,7 +3,7 @@
 // time, so the MetaMask-only build never downloads React or Privy.
 // The embedded wallet EIP-1193 provider is bridged into the existing
 // vanilla app.js connect flow, so every Pryva feature works unchanged.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { PrivyProvider, usePrivy, useWallets, useLogin } from "@privy-io/react-auth";
 import { bscTestnet } from "viem/chains";
@@ -32,6 +32,7 @@ function Bridge({ bridge }) {
   const connectAttemptRef = useRef({ address: null, at: 0 });
   // One create attempt per authenticated session, ever. Reset only on logout.
   const createAttemptedForRef = useRef(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     bridge.register({ login, logout, authenticated, ready });
@@ -111,11 +112,15 @@ function Bridge({ bridge }) {
         });
       } catch (e) {
         bridge.log(`Privy wallet connect failed: ${e?.message || e}`, true);
+        // Session restore can race provider startup on fresh tabs.
+        // Retry instead of sitting signed out until reload.
+        connectAttemptRef.current = { address: null, at: 0 };
+        setTimeout(() => setRetryTick((n) => n + 1), 3000);
       } finally {
         connectingRef.current = null;
       }
     })();
-  }, [ready, authenticated, user, wallets, walletsReady, bridge, createWallet]);
+  }, [ready, authenticated, user, wallets, walletsReady, bridge, createWallet, retryTick]);
 
   return null;
 }

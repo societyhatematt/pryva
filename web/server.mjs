@@ -13,6 +13,22 @@ const rpcUrl = process.env.BSC_TESTNET_RPC || "https://bsc-testnet-dataseed.bnbc
 const explorerUrl = "https://testnet.bscscan.com";
 const claimWei = ethers.parseEther("0.005");
 const cooldownMs = 24 * 60 * 60 * 1000;
+// Faucet origin allowlist, comma-separated. Set ALLOWED_ORIGINS to the
+// Vercel (or custom) domain at cutover; Railway + localhost by default
+// so the current deploy keeps working unchanged. The Vercel port of this
+// logic lives in api/faucet.js; keep the two in sync.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ||
+  "https://pryva-production.up.railway.app,http://localhost,https://localhost")
+  .split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean);
+
+function originAllowed(origin) {
+  if (allowedOrigins.includes(origin)) return true;
+  try {
+    // A localhost entry allows any local port (dev/preview servers).
+    return new URL(origin).hostname === "localhost" &&
+      allowedOrigins.some((o) => { try { return new URL(o).hostname === "localhost"; } catch { return false; } });
+  } catch { return false; }
+}
 
 const provider = new ethers.JsonRpcProvider(rpcUrl);
 const faucetKey = process.env.FAUCET_PRIVATE_KEY;
@@ -95,7 +111,7 @@ async function handleFaucetPost(req, res) {
   const now = Date.now();
 
   const origin = req.headers.origin;
-  if (origin && !/^https:\/\/(pryva-production\.up\.railway\.app|localhost(:\d+)?)$/.test(origin)) {
+  if (origin && !originAllowed(origin)) {
     return sendJson(res, 403, { error: "Origin not allowed." });
   }
   const limit = rateLimiter.reserve(address, ip, now);

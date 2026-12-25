@@ -129,3 +129,16 @@ test("history dedupes stored ghost duplicates and onchain merges", () => {
   assert.equal(merged.find((e) => e.hash === "0xdef").status, "confirmed");
   assert.equal(merged.find((e) => e.hash === "0xdef").subtitle, null);
 });
+
+test("backfill merge keeps payment 9 alongside local 10-12", () => {
+  const local = [12, 11, 10].map((id) => ({
+    id: `0xhash${id}`, hash: `0xhash${id}`, ts: id * 1000,
+    kind: "pay", paymentId: id, title: "Paid @mattdreams", status: "confirmed",
+  }));
+  const backfill = [9, 10, 11, 12].map((id) => ({
+    id: `0xhash${id}`, hash: `0xhash${id}`, ts: id * 1000,
+    kind: "pay", paymentId: id, title: "Paid sealed", status: "confirmed", source: "onchain",
+  }));
+  const merged = mergeHistoryEntryLists(local, backfill);
+  assert.deepEqual(merged.map((e) => e.paymentId), [12, 11, 10, 9]);
+});

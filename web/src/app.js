@@ -485,23 +485,6 @@ async function backfillHistory(addr) {
     };
     // Batches of 2 with retries: 6 parallel ranges rate-limited the
     // public RPC and silently dropped older payments from history.
-    for (let i = 0; i < ranges.length; i += 2) {
-      const batch = ranges.slice(i, i + 2);
-      const results = await Promise.all(batch.map(fetchRange));
-      const relevant = [];
-      for (const logs of results) {
-        for (const log of logs) {
-          let ev;
-          try { ev = iface.parseLog(log); } catch { continue; }
-          if (!ev) continue;
-          if (ev.name === "HandleRegistered") {
-            handleByHash.set(ev.args.handleHash, ev.args.handle);
-          }
-          relevant.push({ ev, log });
-        }
-      }
-      await processRelevant(relevant);
-    }
     const processRelevant = async (relevant) => {
     const mine = (a) => a && a.toLowerCase() === me;
     const picked = relevant.filter(({ ev }) => {
@@ -580,6 +563,23 @@ async function backfillHistory(addr) {
       mergeHistoryEntries(entries);
     }
     };
+    for (let i = 0; i < ranges.length; i += 2) {
+      const batch = ranges.slice(i, i + 2);
+      const results = await Promise.all(batch.map(fetchRange));
+      const relevant = [];
+      for (const logs of results) {
+        for (const log of logs) {
+          let ev;
+          try { ev = iface.parseLog(log); } catch { continue; }
+          if (!ev) continue;
+          if (ev.name === "HandleRegistered") {
+            handleByHash.set(ev.args.handleHash, ev.args.handle);
+          }
+          relevant.push({ ev, log });
+        }
+      }
+      await processRelevant(relevant);
+    }
     if (failedRanges) backfillDone.delete(me); // retry next History visit
     try { localStorage.setItem(`pryva-history-block:${me}`, String(latest)); } catch { /* ignore */ }
   } catch (e) {
@@ -671,7 +671,7 @@ async function sendTx(label, txPromise, meta = {}) {
     const receipt = await tx.wait(1);
     if (receipt.status !== 1) throw new Error(`${label} reverted onchain.`);
     upsertHistory({ ...entry, status: "confirmed" });
-    setTxStatus(`${base.title} confirmed ✓`);
+    setTxStatus(meta.confirmedText || `${base.title} confirmed ✓`);
     return receipt;
   } catch (e) {
     upsertHistory({ ...entry, status: "failed", subtitle: null });
@@ -910,14 +910,21 @@ async function fetchHandleName(addr) {
   const topic = iface.getEvent("HandleRegistered").topicHash;
   const ownerTopic = ethers.zeroPadValue(addr, 32);
   const latest = await logsProvider.getBlockNumber();
-  for (let to = latest; to > latest - 400000; to -= 10000) {
-    const logs = await logsProvider.getLogs({
-      address: CONFIG.pryvaPay, fromBlock: Math.max(0, to - 9999), toBlock: to,
-      topics: [topic, null, ownerTopic],
-    }).catch(() => []);
-    if (logs.length) {
-      const name = iface.parseLog(logs[0])?.args?.handle;
-      if (name) return `@${name}`;
+  const ranges = [];
+  for (let to = latest; to > latest - 400000; to -= 10000) ranges.push(to);
+  // Parallel batches: sequential ranges timed out before reaching
+  // handles claimed ~180k blocks ago.
+  for (let i = 0; i < ranges.length; i += 5) {
+    const results = await Promise.all(ranges.slice(i, i + 5).map((to) =>
+      logsProvider.getLogs({
+        address: CONFIG.pryvaPay, fromBlock: Math.max(0, to - 9999), toBlock: to,
+        topics: [topic, null, ownerTopic],
+      }).catch(() => [])));
+    for (const logs of results) {
+      if (logs.length) {
+        const name = iface.parseLog(logs[0])?.args?.handle;
+        if (name) return `@${name}`;
+      }
     }
   }
   return null;
@@ -1387,7 +1394,7 @@ async function createThresholdProof() {
   const receipt = await sendTx(
     "Create threshold proof",
     (ov) => pryva.proveIncomeAtLeast(threshold, auditor, ov),
-    { kind: "proof", title: "Threshold proof created", to: auditor, gas: GAS.threshold, optimistic: true },
+    { kind: "proof", title: "Threshold proof created", to: auditor, gas: GAS.threshold, optimistic: true, confirmedText: "Threshold proof created. Reveal it to see the result." },
   );
   const iface = new ethers.Interface(PRYVA_ABI);
   let proofId = null;

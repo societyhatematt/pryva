@@ -470,12 +470,23 @@ async function backfillHistory(addr) {
     }
     const handleByHash = new Map();
     const relevant = [];
-    // Small batches so the public RPC does not rate limit us.
-    for (let i = 0; i < ranges.length; i += 6) {
-      const batch = ranges.slice(i, i + 6);
-      const results = await Promise.all(batch.map(([from, to]) =>
-        logsProvider.getLogs({ address: CONFIG.pryvaPay, fromBlock: from, toBlock: to })
-          .catch(() => [])));
+    let failedRanges = 0;
+    const fetchRange = async ([from, to]) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await logsProvider.getLogs({ address: CONFIG.pryvaPay, fromBlock: from, toBlock: to });
+        } catch {
+          if (attempt === 2) { failedRanges++; return []; }
+          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        }
+      }
+      return [];
+    };
+    // Batches of 2 with retries: 6 parallel ranges rate-limited the
+    // public RPC and silently dropped older payments from history.
+    for (let i = 0; i < ranges.length; i += 2) {
+      const batch = ranges.slice(i, i + 2);
+      const results = await Promise.all(batch.map(fetchRange));
       for (const logs of results) {
         for (const log of logs) {
           let ev;
@@ -524,8 +535,11 @@ async function backfillHistory(addr) {
       const handle = a.handleHash ? handleByHash.get(a.handleHash) : null;
       if (ev.name === "HandleRegistered") {
         entries.push({ ...base, kind: "handle", title: `Claimed @${a.handle}`, to: `@${a.handle}` });
-        try { localStorage.setItem(`pryva-handle:${addr}`, `@${a.handle}`); } catch { /* ignore */ }
-        if (account && account.toLowerCase() === me) { $("wallet-handle").textContent = `@${a.handle}`; lockHandleUI(`@${a.handle}`); }
+        try {
+          localStorage.setItem(`pryva-handle:${addr}`, `@${a.handle}`);
+          localStorage.setItem(`pryva-handle:${me}`, `@${a.handle}`);
+        } catch { /* ignore */ }
+        if (account && account.toLowerCase() === me) { $("wallet-handle").textContent = `@${a.handle}`; lockHandleUI(`@${a.handle}`); syncShellSummary(); }
       } else if (ev.name === "PaymentSealed") {
         if (mine(a.sender) && a.runId !== 0n) continue; // payroll row covers it
         if (mine(a.sender)) {
@@ -561,6 +575,7 @@ async function backfillHistory(addr) {
     if (historyAccount && historyAccount.toLowerCase() === me) {
       mergeHistoryEntries(entries);
     }
+    if (failedRanges) backfillDone.delete(me); // retry next History visit
     try { localStorage.setItem(`pryva-history-block:${me}`, String(latest)); } catch { /* ignore */ }
   } catch (e) {
     console.warn("history backfill", e); // local history still shows
@@ -610,6 +625,11 @@ async function run(btn, label, fn) {
     return undefined;
   } finally {
     clearInterval(timer);
+    // Clear the busy status line so Decrypting/Encrypting does not
+    // linger after success. A confirmed/error status set inside fn
+    // has different text and stays.
+    const statusEl = $("tx-status");
+    if (statusEl && statusEl.textContent.startsWith(label)) setTxStatus("");
     btn.innerHTML = original;
     btn.disabled = false;
     busy = false;
@@ -669,7 +689,8 @@ function refreshButtons() {
   }
   document.querySelectorAll(".signin-hint").forEach((el) => { el.hidden = on; });
   if (walletHasHandle) $("btn-register").disabled = true;
-  $("btn-connect").textContent = on ? short(account) : (privyConfigured ? "Sign up / Log in" : "Connect wallet");
+  $("btn-connect").textContent = on ? short(account)
+    : privyConfigured ? (privyReady ? "Sign up / Log in" : "Restoring session…") : "Connect wallet";
   document.getElementById("view-pay")?.classList.toggle("logged-out", !on);
   $("btn-metamask").hidden = !privyConfigured || on;
   $("demo-banner").classList.toggle("hidden", on);
@@ -886,8 +907,11 @@ async function refreshWallet() {
     ]);
     $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
     const hasHandle = handleHash !== ethers.ZeroHash;
-    $("wallet-handle").textContent = hasHandle ? (localStorage.getItem(`pryva-handle:${account}`) || "claimed ✓") : "none yet";
-    if (hasHandle) lockHandleUI(localStorage.getItem(`pryva-handle:${account}`));
+    const knownHandle = localStorage.getItem(`pryva-handle:${account}`)
+      || localStorage.getItem(`pryva-handle:${account.toLowerCase()}`);
+    $("wallet-handle").textContent = hasHandle ? (knownHandle || "claimed ✓") : "none yet";
+    if (hasHandle) lockHandleUI(knownHandle);
+    syncShellSummary();
     operatorCache = { ok: isOp, at: Date.now(), account };
     const hasFunds = confBalance !== ethers.ZeroHash || usdcBalance > 0n;
     setStep("handle", hasHandle);
@@ -971,6 +995,7 @@ async function registerHandle() {
   await sendTx(`Claim @${h}`, (ov) => pryva.registerHandle(h, ov), { kind: "handle", title: `Claimed @${h}`, to: `@${h}`, gas: GAS.register, optimistic: true });
   handleCache.set(h, { owner: account, at: Date.now() });
   localStorage.setItem(`pryva-handle:${account}`, `@${h}`);
+  localStorage.setItem(`pryva-handle:${account.toLowerCase()}`, `@${h}`);
   track("handle_claimed");
   toast(`@${h} is yours`);
   await refreshWallet();
@@ -1024,7 +1049,6 @@ async function fund(amountInputId = "input-fund-amount") {
   });
   toast("Confidential balance funded");
   balanceCache = { value: null, account: null, at: 0 };
-  historyEntries = []; historyAccount = null; renderHistory();
   hideBalance();
   await refreshWallet();
   maybeAdvanceFromSetup();
@@ -1110,6 +1134,7 @@ async function pay() {
   $("input-disclosure-payment-id").value = paymentId;
   $("input-refund-id").value = paymentId;
   track("payment_sent");
+  invalidateBalance();
   toast(`Paid @${handle} privately`);
 }
 
@@ -1182,6 +1207,7 @@ async function runPayroll() {
     <span class="fine">Each person can reveal only their own salary. You can reveal the run total.</span>`;
   if (runId) { $("input-run-id").value = runId; $("input-audit-run-id").value = runId; }
   track("payroll_sent");
+  invalidateBalance();
   toast("Payroll sent, salaries sealed");
 }
 
@@ -1197,6 +1223,14 @@ function hideBalance() {
   if (refresh) refresh.hidden = true;
   setTxStatus("Balance hidden.");
 }
+function invalidateBalance() {
+  balanceCache = { value: null, account: null, at: 0 };
+  refreshWallet().catch(() => {});
+  // If the balance is on screen, re-decrypt it so it never sits stale
+  // after a payment or payroll. Hidden balances just lose the cache.
+  if (balanceShown) revealBalance({ force: true }).catch(() => {});
+}
+
 async function revealBalance({ force = false } = {}) {
   if (balanceShown && !force) { hideBalance(); return; }
   if (!force && balanceCache.account === account && balanceCache.value !== null
@@ -1311,9 +1345,9 @@ async function createThresholdProof() {
   if (threshold < 0n) throw new Error("Enter a threshold of zero or more.");
   const { pryva } = contracts();
   const receipt = await sendTx(
-    `Prove received at least ${fmt(threshold)} to ${short(auditor)}`,
+    `Create threshold proof (at least ${fmt(threshold)}?)`,
     (ov) => pryva.proveIncomeAtLeast(threshold, auditor, ov),
-    { kind: "proof", title: `Income proof · at least ${fmt(threshold)}`, to: auditor, gas: GAS.threshold, optimistic: true },
+    { kind: "proof", title: `Threshold proof · at least ${fmt(threshold)}?`, to: auditor, gas: GAS.threshold, optimistic: true },
   );
   const iface = new ethers.Interface(PRYVA_ABI);
   let proofId = null;
@@ -1343,9 +1377,9 @@ async function revealThresholdProof() {
   const result = await decryptBoolHandle(readProvider, signer, CONFIG.pryvaPay, handle);
   const box = $("proof-result");
   box.hidden = false;
-  box.innerHTML = `Threshold proof ${id}: received at least ${fmt(meta.threshold)} ${CONFIG.tokenSymbol}<br>
+  box.innerHTML = `Threshold proof ${id}: did they receive at least ${fmt(meta.threshold)} ${CONFIG.tokenSymbol}?<br>
     <span class="big-amount">${result ? "True" : "False"}</span><br>
-    <span class="fine">Earner ${short(meta.earner)}. Exact earnings were not revealed.</span>`;
+    <span class="fine">${result ? "Earnings meet the threshold." : "Earnings are below the threshold."} Earner ${short(meta.earner)}. Exact earnings were not revealed.</span>`;
 }
 
 async function refundEscrow() {

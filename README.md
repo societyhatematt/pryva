@@ -5,7 +5,7 @@
 
 **Pay @anyone. Nobody else sees amounts.**
 
-Live: https://pryva-production.up.railway.app
+Live: https://pryva.xyz
 
 X article: https://x.com/mattdreams/status/2134661895315456225
 
@@ -43,7 +43,7 @@ Setup, Pay, Payroll, History and Proof.
 
 ## Try it as a judge
 
-1. Open https://pryva-production.up.railway.app/#/pay
+1. Open https://pryva.xyz/#/pay
 2. Sign up with email or Google (Privy is underneath, it creates your
    wallet) or connect MetaMask. Gas is sponsored: a new wallet with no
    tBNB automatically claims 0.005 tBNB from the in-app faucet.

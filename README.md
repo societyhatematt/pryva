@@ -9,7 +9,7 @@ Live: https://pryva.xyz
 
 X article: https://x.com/usepryva/status/2136419578087383438
 
-Pitch video: https://x.com/mattdreams/status/2134663547766407307
+Pitch video: https://x.com/usepryva/status/2136445852860260474
 
 X teaser: https://x.com/mattdreams/status/2136430868587831804
 

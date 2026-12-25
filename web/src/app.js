@@ -464,12 +464,13 @@ async function backfillHistory(addr) {
     // Always scan full contract history: a cached block from a
     // rate-limited empty scan permanently hid older transactions.
     const fromBlock = Math.max(0, latest - 400000);
+    // Newest first, merged per batch below: recent payments show
+    // even if older ranges rate-limit or the tab closes mid-scan.
     const ranges = [];
-    for (let from = fromBlock; from <= latest; from += 10000) {
-      ranges.push([from, Math.min(from + 9999, latest)]);
+    for (let to = latest; to >= fromBlock; to -= 10000) {
+      ranges.push([Math.max(fromBlock, to - 9999), to]);
     }
     const handleByHash = new Map();
-    const relevant = [];
     let failedRanges = 0;
     const fetchRange = async ([from, to]) => {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -487,6 +488,7 @@ async function backfillHistory(addr) {
     for (let i = 0; i < ranges.length; i += 2) {
       const batch = ranges.slice(i, i + 2);
       const results = await Promise.all(batch.map(fetchRange));
+      const relevant = [];
       for (const logs of results) {
         for (const log of logs) {
           let ev;
@@ -498,7 +500,9 @@ async function backfillHistory(addr) {
           relevant.push({ ev, log });
         }
       }
+      await processRelevant(relevant);
     }
+    const processRelevant = async (relevant) => {
     const mine = (a) => a && a.toLowerCase() === me;
     const picked = relevant.filter(({ ev }) => {
       const a = ev.args;
@@ -575,6 +579,7 @@ async function backfillHistory(addr) {
     if (historyAccount && historyAccount.toLowerCase() === me) {
       mergeHistoryEntries(entries);
     }
+    };
     if (failedRanges) backfillDone.delete(me); // retry next History visit
     try { localStorage.setItem(`pryva-history-block:${me}`, String(latest)); } catch { /* ignore */ }
   } catch (e) {
@@ -895,6 +900,29 @@ function lockHandleUI(name) {
   $("handle-status").textContent = "This wallet already has a handle. People can pay you by it.";
 }
 
+// The contract stores only the handle hash; the string lives in the
+// HandleRegistered event. A wallet that claimed in another browser
+// has no localStorage name, so read it back from logs (owner topic
+// filter, newest ranges first, usually 1-2 queries).
+async function fetchHandleName(addr) {
+  const logsProvider = new ethers.JsonRpcProvider(CONFIG.logsRpcUrl || CONFIG.rpcUrl);
+  const iface = new ethers.Interface(PRYVA_ABI);
+  const topic = iface.getEvent("HandleRegistered").topicHash;
+  const ownerTopic = ethers.zeroPadValue(addr, 32);
+  const latest = await logsProvider.getBlockNumber();
+  for (let to = latest; to > latest - 400000; to -= 10000) {
+    const logs = await logsProvider.getLogs({
+      address: CONFIG.pryvaPay, fromBlock: Math.max(0, to - 9999), toBlock: to,
+      topics: [topic, null, ownerTopic],
+    }).catch(() => []);
+    if (logs.length) {
+      const name = iface.parseLog(logs[0])?.args?.handle;
+      if (name) return `@${name}`;
+    }
+  }
+  return null;
+}
+
 async function refreshWallet() {
   if (!account) return;
   try {
@@ -907,8 +935,20 @@ async function refreshWallet() {
     ]);
     $("wallet-tbnb").textContent = `${Number(ethers.formatEther(tbnb)).toFixed(4)} tBNB`;
     const hasHandle = handleHash !== ethers.ZeroHash;
-    const knownHandle = localStorage.getItem(`pryva-handle:${account}`)
+    let knownHandle = localStorage.getItem(`pryva-handle:${account}`)
       || localStorage.getItem(`pryva-handle:${account.toLowerCase()}`);
+    if (hasHandle && !knownHandle) {
+      knownHandle = await Promise.race([
+        fetchHandleName(account).catch(() => null),
+        new Promise((r) => setTimeout(() => r(null), 8000)),
+      ]);
+      if (knownHandle) {
+        try {
+          localStorage.setItem(`pryva-handle:${account}`, knownHandle);
+          localStorage.setItem(`pryva-handle:${account.toLowerCase()}`, knownHandle);
+        } catch { /* ignore */ }
+      }
+    }
     $("wallet-handle").textContent = hasHandle ? (knownHandle || "claimed ✓") : "none yet";
     if (hasHandle) lockHandleUI(knownHandle);
     syncShellSummary();
@@ -1345,9 +1385,9 @@ async function createThresholdProof() {
   if (threshold < 0n) throw new Error("Enter a threshold of zero or more.");
   const { pryva } = contracts();
   const receipt = await sendTx(
-    `Create threshold proof (at least ${fmt(threshold)}?)`,
+    "Create threshold proof",
     (ov) => pryva.proveIncomeAtLeast(threshold, auditor, ov),
-    { kind: "proof", title: `Threshold proof · at least ${fmt(threshold)}?`, to: auditor, gas: GAS.threshold, optimistic: true },
+    { kind: "proof", title: "Threshold proof created", to: auditor, gas: GAS.threshold, optimistic: true },
   );
   const iface = new ethers.Interface(PRYVA_ABI);
   let proofId = null;

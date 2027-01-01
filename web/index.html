@@ -257,7 +257,8 @@
         </div>
         <a class="btn btn-primary btn-lg reveal" href="#/pay">Start paying privately →</a>
       </section>
-    </main>
+    <section class="section" id="encryption"><h2>What stays encrypted, and who can decrypt it</h2><table class="encryption-table"><thead><tr><th>Data</th><th>Encrypted?</th><th>Who can decrypt</th></tr></thead><tbody><tr><td>Payment and payroll amounts, payslips, balances, run totals</td><td>Yes, FHE ciphertext</td><td>Sender, receiver, employer for run total, auditor only if explicitly granted</td></tr><tr><td>Threshold income result</td><td>Yes, encrypted true/false</td><td>Earner and chosen auditor only</td></tr><tr><td>Addresses, handles, timing, token, gas</td><td>No, public</td><td>Anyone</td></tr></tbody></table><p>Outsiders and coworkers cannot decrypt amounts. Pryva does not claim anonymity.</p></section>
+</main>
 
     <footer class="footer">
       <div class="brand"><img class="logo-mark" src="pryva-mark.png" alt="" aria-hidden="true" /><span>Pryva</span></div>

@@ -488,7 +488,7 @@
 .onboard-step.done .onboard-step-head::after{content:"✓";color:#5f5273;font-weight:900}
 .onboard-step>span{color:#65636D;font-size:.92rem;line-height:1.45}
 #faucet-subtitle{color:#65636D;font-size:.95rem}
-#btn-onboard-fund:disabled{opacity:.45;cursor:not-allowed}
+#btn-onboard-fund:disabled{opacity:1;background:#EAE7EC;color:#4a4356;cursor:not-allowed}
 #btn-onboard-continue[hidden],#faucet-subtitle[hidden]{display:none}
 #mobile-faucet-slot:empty{display:none}
 @media(max-width:760px){
@@ -526,3 +526,5 @@ input.invalid{outline:2px solid #b3261e!important;outline-offset:1px}
   .app-tabs .app-tab{min-height:44px}
   .rail-bottom a{padding:4px}
 }
+
+@media(max-width:640px){.setup-grid{grid-template-columns:1fr!important}.card,.panel{min-width:0}}

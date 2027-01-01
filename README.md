@@ -307,6 +307,14 @@ because of the key fetch and the relayer input-proof job.
   total can be revealed to one auditor. Public-ledger privacy does not
   mean no records.
 
+## What stays encrypted, and who can decrypt it
+
+| Data | Encrypted? | Who can decrypt |
+| --- | --- | --- |
+| Payment/payroll amounts, payslips, balances, run totals | Yes, FHE ciphertext | Sender, receiver, employer for run total, auditor only if explicitly granted |
+| Threshold income result | Yes, encrypted true/false | Earner and chosen auditor only |
+| Addresses, handles, timing, token, gas | No, public | Anyone |
+
 ## Security boundary
 
 Encrypted: payment amounts, payslips, confidential balances, payroll
